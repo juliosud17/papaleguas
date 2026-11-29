@@ -41,3 +41,14 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600}
 .menu a{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;color:var(--ink);text-decoration:none;font-size:20px;font-weight:700}
 .menu a span{display:block;font-size:14px;font-weight:400;color:var(--mut)}
 .vazio{color:var(--mut);font-size:15px;padding:6px 0}
+
+.itens .it-top{font-weight:700;margin-top:6px}
+.itens .it-sub{padding-left:18px;position:relative}
+.itens .it-sub:before{content:'•';position:absolute;left:5px}
+.itens .it-borda{color:#b45309;font-weight:800}
+.itens .it-obs{background:#fee2e2;color:#991b1b;font-weight:800;padding:4px 6px;border-radius:6px;margin:3px 0}
+
+.ref{background:#fef3c7;color:#78350f;padding:6px 8px;border-radius:6px;margin:6px 0;font-weight:600}
+.pag{padding:6px 8px;border-radius:6px;margin:6px 0;font-weight:800}
+.pag.ok{background:#dcfce7;color:#14532d}
+.pag.cobrar{background:#fee2e2;color:#991b1b}

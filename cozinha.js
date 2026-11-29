@@ -27,13 +27,14 @@
     if (D.turno) { $('#sp').value = D.turno.pizzaiolo_id || ''; $('#sf').value = D.turno.forneiro_id || ''; }
     mostra('troca');
   }
+  const linhaItem = t => { t = String(t); const sub = t.startsWith('↳ '), obs = t.startsWith('✎ '); const cls = obs ? 'it-obs' : sub ? 'it-sub' : 'it-top'; const forte = /borda/i.test(t) ? ' it-borda' : ''; return `<div class="${cls}${forte}">${esc(obs ? 'OBS: ' + t.slice(2) : sub ? t.slice(2) : t)}</div>`; };
   function render() {
     $('#rel').textContent = hm(Date.now());
     const pd = id => D.pedidos.find(p => p.id === id) || {};
     $('#lista').innerHTML = D.saidas.map((s, i) => {
       const acao = s.status === 'fila' ? `<button class="grande pri" data-st="montando" data-id="${s.id}">Começar a montar</button>` : s.status === 'montando' ? `<button class="grande azul" data-st="forno" data-id="${s.id}">Foi pro forno</button>` : `<button class="grande ok" data-st="pronta" data-id="${s.id}">Saiu do forno · pronta</button>`;
       const tempo = s.status === 'fila' ? 'aguardando há ' + minDesde(s.criada) + ' min' : s.status === 'montando' ? 'montando há ' + minDesde(s.ts_montando) + ' min' : 'no forno há ' + minDesde(s.ts_forno) + ' min';
-      return `<div class="card${i === 0 ? ' urg' : ''}"><div class="h"><span>${i + 1}ª saída · ${s.pedidos.length} pedido${s.pedidos.length > 1 ? 's' : ''}</span><span class="tag st-${s.status}">${esc(tempo)}</span></div>${s.pedidos.map(id => { const p = pd(id); return `<div class="ped"><div class="l1"><span>Pedido #${esc(p.num || '?')}</span><span class="mut">${hm(p.criado)}</span></div><div class="itens">${(p.itens || []).map(esc).join('<br>') || 'itens não lidos'}</div></div>`; }).join('')}${acao}</div>`;
+      return `<div class="card${i === 0 ? ' urg' : ''}"><div class="h"><span>${i + 1}ª saída · ${s.pedidos.length} pedido${s.pedidos.length > 1 ? 's' : ''}</span><span class="tag st-${s.status}">${esc(tempo)}</span></div>${s.pedidos.map(id => { const p = pd(id); return `<div class="ped"><div class="l1"><span>Pedido #${esc(p.num || '?')}</span><span class="mut">${hm(p.criado)}</span></div><div class="itens">${(p.itens || []).map(linhaItem).join('') || 'itens não lidos'}</div></div>`; }).join('')}${acao}</div>`;
     }).join('') || '<div class="vazio" style="font-size:22px">Nenhuma saída para esta esteira agora.</div>';
   }
   document.addEventListener('click', async e => {

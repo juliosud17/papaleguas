@@ -14,7 +14,7 @@
     const [fi, s] = await Promise.all([sb.from('fila_motoboys').select('*').order('chegou_em'), sb.from('saidas').select('*').eq('motoboy_id', EU).in('status', ['pronta', 'em_rota']).order('ts_atribuida', { ascending: false }).limit(1)]);
     D.fila = fi.data || []; D.minha = (s.data || [])[0] || null;
     if (D.minha) {
-      D.pedidos = (await sb.from('pedidos').select('id,num,rua,numero,bairro,lat,lng,pizzas').in('id', D.minha.pedidos)).data || [];
+      D.pedidos = (await sb.from('pedidos').select('id,num,rua,numero,bairro,lat,lng,pizzas,referencia,telefone,pagamento,pago,total').in('id', D.minha.pedidos)).data || [];
       D.entregas = (await sb.from('entregas').select('pedido_id').eq('saida_id', D.minha.id)).data || [];
       if (ultimaSaida !== D.minha.id && D.minha.status === 'pronta') apito();
       ultimaSaida = D.minha.id;
@@ -27,6 +27,9 @@
     const dest = pend[pend.length - 1], way = pend.slice(0, -1);
     return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(end(dest)) + (way.length ? '&waypoints=' + encodeURIComponent(way.map(end).join('|')) : '');
   }
+  const brl = n => 'R$ ' + Number(n).toFixed(2).replace('.', ',');
+  const pagHtml = p => p.pago ? `<div class="pag ok">✅ JÁ PAGO${p.pagamento ? ' · ' + esc(p.pagamento.replace(/\s*·\s*JÁ PAGO/, '')) : ''}</div>` : `<div class="pag cobrar">💰 COBRAR${p.total ? ' ' + brl(p.total) : ''}${p.pagamento ? ' · ' + esc(p.pagamento) : ''}</div>`;
+  const telHtml = p => { const d = String(p.telefone || '').replace(/\D/g, ''); if (d.length < 8) return ''; const br = d.length <= 11 ? '55' + d : d; return `<div class="row"><a href="tel:+${br}"><button class="azul">📞 Ligar</button></a><a href="https://wa.me/${br}" target="_blank" rel="noopener"><button class="ok">WhatsApp</button></a><span class="mut">${esc(p.telefone)}</span></div>`; };
   function render() {
     $('#rel').textContent = hm(Date.now());
     const naFila = D.fila.findIndex(f => f.motoboy_id === EU);
@@ -34,7 +37,7 @@
     else if (D.minha && D.minha.status === 'em_rota') { const url = rotaUrl(D.pedidos); const todas = D.pedidos.every(p => D.entregas.some(e => e.pedido_id === p.id)); $('#estado').innerHTML = todas ? `<div class="big">Tudo entregue</div><p>Quando chegar na pizzaria, toque abaixo.</p><button class="pri grande" id="cheguei">Cheguei na pizzaria</button>` : `<div class="big">Em rota</div>${url ? `<p><a href="${esc(url)}" target="_blank" rel="noopener"><button class="azul grande">Abrir rota no Google Maps</button></a></p>` : ''}`; }
     else if (naFila >= 0) $('#estado').innerHTML = `<p>Você é o</p><div class="big">${naFila + 1}º da fila</div><p class="mut">Chegou às ${hm(D.fila[naFila].chegou_em)}. O celular apita quando for sua vez.</p><button id="sairFila">Sair da fila</button>`;
     else $('#estado').innerHTML = `<p>Você não está na fila.</p><button class="pri grande" id="cheguei">Cheguei na pizzaria</button><p class="erro" id="gps"></p>`;
-    $('#saida').innerHTML = D.minha ? D.pedidos.map(p => { const feita = D.entregas.some(e => e.pedido_id === p.id); return `<div class="card"><div class="h"><span>Pedido #${esc(p.num)}</span>${feita ? '<span class="tag st-pronta">entregue</span>' : ''}</div><div class="itens">${esc(p.rua)}${p.numero ? ', ' + esc(p.numero) : ''}</div><div class="mut">${esc(p.bairro || '')} · ${p.pizzas || 0} pizza(s)</div>${D.minha.status === 'em_rota' && !feita ? `<button class="ok grande" data-entregue="${esc(p.id)}">Entreguei</button>` : ''}</div>`; }).join('') : '';
+    $('#saida').innerHTML = D.minha ? D.pedidos.map(p => { const feita = D.entregas.some(e => e.pedido_id === p.id); return `<div class="card"><div class="h"><span>Pedido #${esc(p.num)}</span>${feita ? '<span class="tag st-pronta">entregue</span>' : ''}</div><div class="itens">${esc(p.rua)}${p.numero ? ', ' + esc(p.numero) : ''}</div><div class="mut">${esc(p.bairro || '')} · ${p.pizzas || 0} pizza(s)</div>${p.referencia ? `<div class="ref">📍 ${esc(p.referencia)}</div>` : ''}${pagHtml(p)}${telHtml(p)}${D.minha.status === 'em_rota' && !feita ? `<button class="ok grande" data-entregue="${esc(p.id)}">Entreguei</button>` : ''}</div>`; }).join('') : '';
   }
   document.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
