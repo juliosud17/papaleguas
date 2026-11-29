@@ -19,6 +19,8 @@
     if (p.error || s.error) { $('#aviso').textContent = 'Erro ao ler o banco: ' + (p.error || s.error).message; return; }
     D = { pedidos: (p.data || []).map(prepararPedido), saidas: s.data || [], esteiras: e.data || [], fila: f.data || [], func: fu.data || [], entregas: en.data || [] };
     $('#aviso').textContent = D.pedidos.length ? '' : 'Nenhum pedido chegou ainda. Confira se o Chrome com a extensão e o painel do Anota AI estão abertos.';
+    const pend = D.func.filter(f => f.pendente).length;
+    if (pend) $('#aviso').innerHTML = esc($('#aviso').textContent) + ` <a href="equipe.html">${pend} motoboy${pend > 1 ? 's' : ''} aguardando aprovação →</a>`;
     render(); if ($('#auto').checked) autoAtribuir();
   }
 

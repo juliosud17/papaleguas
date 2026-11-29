@@ -3,7 +3,7 @@ window.$ = s => document.querySelector(s);
 window.esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 window.hm = t => t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '--:--';
 window.minDesde = t => Math.round((Date.now() - new Date(t).getTime()) / 60000);
-window.FUNC_COLS = 'id,nome,papel,ativo,criado';
+window.FUNC_COLS = 'id,nome,papel,ativo,criado,telefone,pendente';
 
 window.sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 
