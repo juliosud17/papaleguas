@@ -26,7 +26,7 @@
     const tags = [];
     if (!p.ruaRef) tags.push('<span class="tag erro">rua não reconhecida</span>');
     else if (p.bairro && !p.ruaRef.b.some(b => b.toLowerCase() === p.bairro.toLowerCase()) && !nomeSetor(p.setor).toLowerCase().includes(p.bairro.toLowerCase().split(' ')[0])) tags.push(`<span class="tag alerta">cliente digitou ${esc(p.bairro)}</span>`);
-    return `<div class="ped"><div class="l1"><span>#${esc(p.num)} · ${hm(p.criado)}</span><span${p.folga <= 5 ? ' class="erro"' : ''}>folga ${p.folga} min</span></div><div>${esc(p.ruaRef ? p.ruaRef.n : p.rua)}${p.numero ? ', ' + esc(p.numero) : ''}</div><div><span class="tag">${esc(nomeSetor(p.setor))}</span>${p.pizzas ? `<span class="tag">${p.pizzas} pizza${p.pizzas > 1 ? 's' : ''}</span>` : ''}${tags.join('')}</div></div>`;
+    return `<div class="ped"><div class="l1"><span>#${esc(p.num)} · ${hm(p.criado)}</span><span${p.folga <= 5 ? ' class="erro"' : ''}>folga ${p.folga} min</span></div><div>${esc(p.ruaRef ? p.ruaRef.n : p.rua)}${p.numero ? ', ' + esc(p.numero) : ''}</div>${p.referencia ? `<div class="ref">${esc(p.referencia)}</div>` : ''}<div><span class="tag">${esc(nomeSetor(p.setor))}</span>${p.pizzas ? `<span class="tag">${p.pizzas} pizza${p.pizzas > 1 ? 's' : ''}</span>` : ''}${tags.join('')}</div></div>`;
   };
 
   function render() {
