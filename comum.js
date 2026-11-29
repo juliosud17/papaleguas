@@ -48,9 +48,11 @@ const LIG = new Map();
 const liga = (pares, pt, m) => pares.forEach(([a, b]) => LIG.set(par(a, b), [pt, m]));
 liga([['samambaia', 'parque-das-americas'], ['maracana', 'mirim'], ['melvi', 'imperador'], ['nova-mirim', 'aloha']], 45, 'setores que sempre vão juntos');
 liga([['esmeralda', 'intermediaria'], ['intermediaria', 'ribeiropolis-fundao'], ['jardim-princesa', 'jardim-real'], ['jardim-princesa', 'caicara'], ['jardim-real', 'caicara']], 35, 'mesmo grupo');
-const G4 = ['maracana', 'mirim', 'nova-mirim', 'aloha', 'tupi', 'quietude', 'anhanguera'];
-for (const a of G4) for (const b of G4) if (a < b && !LIG.has(par(a, b))) LIG.set(par(a, b), [35, 'mesmo grupo (Maracanã/Mirim/Tupi)']);
-for (const a of G4) LIG.set(par(a, 'tupiry'), [20, 'Tupiry quando falta par']);
+// Grupo Maracanã/Mirim/Tupi: todos casam entre si. Dentro dele, bairros que fazem divisa têm prioridade
+// (divisas tiradas da própria base de ruas: travessas e vizinhas que cruzam de um bairro para o outro).
+const G4 = ['maracana', 'mirim', 'nova-mirim', 'aloha', 'tupi', 'quietude', 'anhanguera', 'ocian', 'tupiry'];
+liga([['anhanguera', 'nova-mirim'], ['mirim', 'nova-mirim'], ['anhanguera', 'quietude'], ['anhanguera', 'tupiry'], ['ocian', 'quietude'], ['ocian', 'tupi'], ['tupi', 'tupiry'], ['anhanguera', 'mirim'], ['anhanguera', 'ocian'], ['aloha', 'maracana'], ['aloha', 'mirim']], 42, 'bairros vizinhos (grupo Maracanã/Mirim/Tupi)');
+for (const a of G4) for (const b of G4) if (a < b && !LIG.has(par(a, b))) LIG.set(par(a, b), [36, 'mesmo grupo (Maracanã/Mirim/Tupi)']);
 liga([['samambaia', 'melvi'], ['parque-das-americas', 'melvi'], ['samambaia', 'imperador'], ['parque-das-americas', 'imperador'], ['esmeralda', 'ribeiropolis-fundao'], ['jardim-princesa', 'melvi'], ['jardim-real', 'melvi']], 18, 'plano B do grupo');
 
 let RUAS = null, IDX = null, KEYS = null;
@@ -77,8 +79,15 @@ const pontos = (a, b) => {
     if (a.ruaRef.prox.has(b.ruaRef.id)) return [85, 'ruas próximas'];
     if (a.ruaRef.cruz.has(b.ruaRef.id)) return [70, 'ruas que se cruzam'];
   }
-  if (a.setor && a.setor === b.setor) return [50, 'mesmo setor'];
-  return (a.setor && b.setor && LIG.get(par(a.setor, b.setor))) || [0, ''];
+  let r = (a.setor && a.setor === b.setor) ? [50, 'mesmo setor'] : ((a.setor && b.setor && LIG.get(par(a.setor, b.setor))) || [0, '']);
+  // Quando os dois pedidos têm GPS, a distância real desempata: quanto mais perto, mais pontos.
+  if (r[0] > 0 && a.lat && a.lng && b.lat && b.lng) {
+    const d = distanciaM(a.lat, a.lng, b.lat, b.lng);
+    if (d < 600) r = [Math.max(r[0], 75), r[1] + ' · ' + Math.round(d) + ' m'];
+    else if (d < 1200) r = [r[0] + 8, r[1] + ' · ' + (d / 1000).toFixed(1) + ' km'];
+    else if (d > 2500) r = [r[0] - 8, r[1] + ' · ' + (d / 1000).toFixed(1) + ' km'];
+  }
+  return r;
 };
 // Prepara um pedido do banco: rua oficial, setor e folga no prazo
 window.prepararPedido = p => {
