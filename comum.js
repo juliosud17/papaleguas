@@ -1,0 +1,107 @@
+// Funções compartilhadas por todas as telas
+window.$ = s => document.querySelector(s);
+window.esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+window.hm = t => t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '--:--';
+window.minDesde = t => Math.round((Date.now() - new Date(t).getTime()) / 60000);
+window.FUNC_COLS = 'id,nome,papel,ativo,criado';
+
+window.sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+
+// Tela de login da conta da pizzaria (feita uma vez por aparelho)
+window.exigirLogin = async () => {
+  const { data } = await sb.auth.getSession();
+  if (data.session) return data.session;
+  document.body.innerHTML = `<main class="login"><h1>Papaleguas · Expedição</h1><p>Entre com a conta da pizzaria. Isso é feito uma vez em cada aparelho.</p>
+  <form id="f"><label>E-mail<input id="em" type="email" autocomplete="username" required></label><label>Senha<input id="pw" type="password" autocomplete="current-password" required></label><button class="pri">Entrar</button><p id="er" class="erro"></p></form></main>`;
+  return new Promise(res => {
+    $('#f').onsubmit = async e => {
+      e.preventDefault();
+      const { data, error } = await sb.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value });
+      if (error) { $('#er').textContent = 'Não entrou: confira e-mail e senha.'; return; }
+      location.reload(); res(data.session);
+    };
+  });
+};
+
+// Assina mudanças em tempo real de várias tabelas e chama "recarregar"
+window.aoVivo = (nome, tabelas, recarregar) => {
+  let t = null; const agendar = () => { clearTimeout(t); t = setTimeout(recarregar, 250); };
+  const ch = sb.channel(nome);
+  tabelas.forEach(tb => ch.on('postgres_changes', { event: '*', schema: 'public', table: tb }, agendar));
+  ch.subscribe();
+  setInterval(recarregar, 60000);
+};
+
+// ---------- Base de ruas, setores e regras de agrupamento ----------
+const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+const TIPOS = /^\s*(RUA|R|AVENIDA|AV|TRAVESSA|TV|ALAMEDA|AL|PRACA|PCA|ESTRADA|VIELA|BECO)\s+/;
+const TITLES = /\b(DOUTORA?|DR|DRA|PROFESSORA?|PROFA?|PADRE|CORRETOR|COMENDADOR|HUMORISTA|JORNALISTA|CANTOR|BRIGADEIRO|BRIG|BRG|PRESIDENTE|FREI|FREIO|VISCONDE|BARAO|MARQUES|DONA|DOM|DEPUTADO|VEREADOR|PREFEITO|CAPITAO|COMANDANTE|SARGENTO|ENGENHEIRO|ENG|MINISTRO|MAESTRO|SAO|SANTA|SANTO)\b/g;
+const chave = s => {
+  s = fold(s).replace(/\(.*?\)/g, ' ').replace(/[.,;:'"-]/g, ' ').replace(/\s+\d.*$/, '');
+  s = s.replace(TIPOS, ' ').replace(TITLES, ' ').replace(/\b(DE|DA|DO|DOS|DAS|E|D)\b/g, ' ').replace(/[^A-Z0-9]/g, '');
+  return s.replace(/Y/g, 'I').replace(/LL/g, 'L').replace(/TH/g, 'T').replace(/Z/g, 'S').replace(/PH/g, 'F');
+};
+const lev = (a, b) => { const m = a.length, n = b.length; if (Math.abs(m - n) > 4) return 99; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; };
+window.SETOR_NOME = { 'esmeralda': 'Esmeralda', 'intermediaria': 'Intermediária', 'ribeiropolis-fundao': 'Ribeirópolis fundão', 'samambaia': 'Samambaia', 'parque-das-americas': 'Parque das Américas', 'melvi': 'Melvi', 'imperador': 'Imperador (Melvi)', 'jardim-princesa': 'Princesa', 'jardim-real': 'Real', 'caicara': 'Caiçara', 'maracana': 'Maracanã', 'mirim': 'Mirim', 'nova-mirim': 'Nova Mirim', 'aloha': 'Aloha', 'tupi': 'Tupi', 'quietude': 'Quietude', 'anhanguera': 'Anhanguera', 'tupiry': 'Tupiry', 'ocian': 'Ocian' };
+const par = (a, b) => [a, b].sort().join('|');
+const LIG = new Map();
+const liga = (pares, pt, m) => pares.forEach(([a, b]) => LIG.set(par(a, b), [pt, m]));
+liga([['samambaia', 'parque-das-americas'], ['maracana', 'mirim'], ['melvi', 'imperador'], ['nova-mirim', 'aloha']], 45, 'setores que sempre vão juntos');
+liga([['esmeralda', 'intermediaria'], ['intermediaria', 'ribeiropolis-fundao'], ['jardim-princesa', 'jardim-real'], ['jardim-princesa', 'caicara'], ['jardim-real', 'caicara']], 35, 'mesmo grupo');
+const G4 = ['maracana', 'mirim', 'nova-mirim', 'aloha', 'tupi', 'quietude', 'anhanguera'];
+for (const a of G4) for (const b of G4) if (a < b && !LIG.has(par(a, b))) LIG.set(par(a, b), [35, 'mesmo grupo (Maracanã/Mirim/Tupi)']);
+for (const a of G4) LIG.set(par(a, 'tupiry'), [20, 'Tupiry quando falta par']);
+liga([['samambaia', 'melvi'], ['parque-das-americas', 'melvi'], ['samambaia', 'imperador'], ['parque-das-americas', 'imperador'], ['esmeralda', 'ribeiropolis-fundao'], ['jardim-princesa', 'melvi'], ['jardim-real', 'melvi']], 18, 'plano B do grupo');
+
+let RUAS = null, IDX = null, KEYS = null;
+window.carregarRuas = async () => {
+  if (RUAS) return;
+  const raw = await (await fetch('base.json')).json();
+  RUAS = new Map(); IDX = new Map();
+  for (const x of raw) {
+    const r = { id: x[0], n: x[1], b: x[3], prox: new Set(x[7].map(i => raw[i][0])), cruz: new Set(x[8].map(i => raw[i][0])), s: x[9] };
+    RUAS.set(r.id, r);
+    for (const nm of [x[1], ...(x[11] || [])]) { const k = chave(nm); if (k && !IDX.has(k)) IDX.set(k, r.id); }
+  }
+  KEYS = [...IDX.keys()];
+};
+window.ruaDe = texto => {
+  const k = chave(texto); if (!k || !IDX) return null;
+  if (IDX.has(k)) return RUAS.get(IDX.get(k));
+  let best = null, bd = 99; for (const c of KEYS) { const d = lev(k, c); if (d < bd) { bd = d; best = c; } }
+  return best && bd <= Math.max(2, Math.floor(k.length / 8)) ? RUAS.get(IDX.get(best)) : null;
+};
+const pontos = (a, b) => {
+  if (a.ruaRef && b.ruaRef) {
+    if (a.ruaRef.id === b.ruaRef.id) return [100, 'mesma rua'];
+    if (a.ruaRef.prox.has(b.ruaRef.id)) return [85, 'ruas próximas'];
+    if (a.ruaRef.cruz.has(b.ruaRef.id)) return [70, 'ruas que se cruzam'];
+  }
+  if (a.setor && a.setor === b.setor) return [50, 'mesmo setor'];
+  return (a.setor && b.setor && LIG.get(par(a.setor, b.setor))) || [0, ''];
+};
+// Prepara um pedido do banco: rua oficial, setor e folga no prazo
+window.prepararPedido = p => {
+  const ruaRef = ruaDe(p.rua);
+  const prazo = new Date(p.criado).getTime() + (p.prazo_max || 59) * 60000;
+  return { ...p, ruaRef, setor: ruaRef ? ruaRef.s : null, prazo, folga: Math.round((prazo - Date.now() - 15 * 60000) / 60000) };
+};
+// Sugere saídas a partir dos pedidos que ainda não estão em nenhuma saída
+window.sugerirSaidas = fila => {
+  fila = [...fila].sort((a, b) => a.folga - b.folga);
+  const usado = new Set(), sug = [], esp = [], grande = fila.length >= 8;
+  for (const p of fila) {
+    if (usado.has(p.id)) continue;
+    let m = null;
+    for (const q of fila) { if (q === p || usado.has(q.id)) continue; const [pt, mot] = pontos(p, q); if (pt >= 18 && (!m || pt > m.pt || pt === m.pt && q.folga < m.q.folga)) m = { q, pt, mot }; }
+    if (m && (m.pt >= 35 || p.folga <= 10)) {
+      const g = [p, m.q]; usado.add(p.id); usado.add(m.q.id); let motivo = m.mot;
+      if (grande) { let t = null; for (const q of fila) { if (usado.has(q.id)) continue; const v = Math.min(pontos(p, q)[0], pontos(m.q, q)[0]); if (v >= 45 && (!t || v > t.v)) t = { q, v }; } if (t) { g.push(t.q); usado.add(t.q.id); motivo += ' · fila grande: lote de 3'; } }
+      sug.push({ grupo: g, motivo, urg: Math.min(...g.map(x => x.folga)) <= 5 });
+    } else if (p.folga <= 10) { usado.add(p.id); sug.push({ grupo: [p], motivo: 'folga acabando e sem par próximo: sai sozinho', urg: true }); }
+    else esp.push(p);
+  }
+  return { sug, esp };
+};
+window.nomeSetor = s => s ? (SETOR_NOME[s] || s) : 'sem setor';
+window.distanciaM = (a, b, c, d) => { const R = 6371000, r = x => x * Math.PI / 180; const dl = r(c - a), dn = r(d - b); const h = Math.sin(dl / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };

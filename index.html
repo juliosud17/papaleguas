@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Papaleguas · Sistema</title>
+<link rel="stylesheet" href="estilo.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#c62a1f"></head>
+<body>
+<div class="menu" id="menu" hidden>
+<h1>Papaleguas · Sistema</h1>
+<a href="expedicao.html">Expedição<span>Sugestões de saída, esteiras, motoboys na fila. PC ou tablet da expedição.</span></a>
+<a href="cozinha.html">Cozinha<span>Um tablet ou celular por esteira: pizzaiolo e forneiro.</span></a>
+<a href="motoboy.html">Motoboy<span>Celular do motoboy: chegada, próxima saída, rota e baixa.</span></a>
+<a href="equipe.html">Equipe e configuração<span>Cadastro de funcionários, esteiras ativas e localização da pizzaria.</span></a>
+<p class="mut" id="quem"></p><button id="sair">Sair da conta neste aparelho</button>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script><script src="comum.js"></script>
+<script>
+(async()=>{const s=await exigirLogin();$('#menu').hidden=false;$('#quem').textContent='Conectado como '+s.user.email;$('#sair').onclick=async()=>{await sb.auth.signOut();location.reload()}})();
+</script>
+</body></html>

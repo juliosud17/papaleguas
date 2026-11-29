@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cozinha · Papaleguas</title>
+<link rel="stylesheet" href="estilo.css"></head>
+<body>
+<header class="top"><h1 id="titulo">Cozinha</h1><span class="rel" id="rel">--:--</span><div class="st" id="equipe"></div><a href="index.html">Menu</a></header>
+<main>
+<div id="escolha" hidden><h2>Qual esteira é este aparelho?</h2><div id="ests" class="list"></div></div>
+<div id="troca" hidden><h2>Quem está nesta esteira agora?</h2>
+<div class="form" style="max-width:480px"><label>Pizzaiolo<select id="sp"></select></label><label>Forneiro<select id="sf"></select></label><button class="pri" id="salvar">Começar turno</button><button id="cancelaTroca">Voltar</button></div></div>
+<div id="painel" hidden>
+<div class="row"><button id="trocar">Trocar equipe</button><button id="outra">Mudar esteira</button></div>
+<div id="lista" class="list" style="margin-top:12px"></div></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script><script src="comum.js"></script><script src="cozinha.js"></script>
+</body></html>

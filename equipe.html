@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Equipe · Papaleguas</title>
+<link rel="stylesheet" href="estilo.css"></head>
+<body>
+<header class="top"><h1>Equipe e configuração</h1><a href="index.html">Menu</a></header>
+<main style="max-width:900px">
+<p class="erro" id="msg"></p>
+<h2>Cadastrar funcionário</h2>
+<div class="form card"><label>Nome<input id="n"></label><label>Função<select id="p"><option value="pizzaiolo">Pizzaiolo</option><option value="forneiro">Forneiro</option><option value="motoboy">Motoboy</option><option value="expedicao">Expedição</option></select></label><label>PIN (4 números, obrigatório para motoboy)<input id="pin" inputmode="numeric" maxlength="6"></label><button class="pri" id="add">Cadastrar</button></div>
+<h2>Equipe</h2><div id="lista" class="list"></div>
+<h2>Esteiras ligadas hoje</h2><p class="mut">Semana: 2 esteiras (forno A). Fim de semana: as 4.</p><div id="est" class="list"></div>
+<h2>Localização da pizzaria</h2><p class="mut">Faça isto uma vez, de dentro da pizzaria. O motoboy só entra na fila se estiver a menos do raio abaixo.</p>
+<div class="card"><div id="loc"></div><div class="row"><button id="aqui">Usar a localização deste aparelho</button><label class="row">Raio (m)<input id="raio" type="number" min="30" max="1000" style="width:110px"></label><button id="salvaRaio">Salvar raio</button></div></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script><script src="comum.js"></script><script src="equipe.js"></script>
+</body></html>

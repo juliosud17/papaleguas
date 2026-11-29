@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Motoboy · Papaleguas</title>
+<link rel="stylesheet" href="estilo.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#c62a1f"></head>
+<body>
+<header class="top"><h1 id="nome">Motoboy</h1><span class="rel" id="rel">--:--</span><a href="index.html">Menu</a></header>
+<main style="max-width:560px">
+<div id="entrar" hidden><h2>Quem é você?</h2><div class="form"><label>Nome<select id="mb"></select></label><label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off"></label><button class="pri grande" id="ok">Entrar</button><p class="erro" id="er"></p></div></div>
+<div id="app" hidden>
+<div id="estado" class="card" style="text-align:center"></div>
+<div id="saida" class="list" style="margin-top:12px"></div>
+<p class="mut" style="margin-top:24px"><button id="sair">Trocar de motoboy</button></p>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script><script src="comum.js"></script><script src="motoboy.js"></script>
+</body></html>
