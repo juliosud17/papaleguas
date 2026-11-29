@@ -1,15 +1,29 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Motoboy · Papaleguas</title>
-<link rel="stylesheet" href="estilo.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#c62a1f"></head>
+<link rel="stylesheet" href="estilo.css"><link rel="manifest" href="manifest-motoboy.webmanifest"><meta name="theme-color" content="#c62a1f">
+<link rel="apple-touch-icon" href="icone-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Papaleguas"></head>
 <body>
-<header class="top"><h1 id="nome">Motoboy</h1><span class="rel" id="rel">--:--</span><a href="index.html">Menu</a></header>
+<header class="top"><h1 id="nome">Motoboy</h1><span class="rel" id="rel">--:--</span></header>
 <main style="max-width:560px">
-<div id="entrar" hidden><h2>Quem é você?</h2><div class="form"><label>Nome<select id="mb"></select></label><label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off"></label><button class="pri grande" id="ok">Entrar</button><p class="erro" id="er"></p></div></div>
-<div id="app" hidden>
-<div id="estado" class="card" style="text-align:center"></div>
-<div id="saida" class="list" style="margin-top:12px"></div>
-<p class="mut" style="margin-top:24px"><button id="sair">Trocar de motoboy</button></p>
+<div id="cad" hidden>
+  <h2>Cadastro do motoboy</h2>
+  <p class="mut">Já se cadastrou em outro celular? Use o mesmo telefone e PIN.</p>
+  <div class="form">
+    <label>Código da pizzaria<input id="cod" autocapitalize="characters" autocomplete="off"></label>
+    <label>Seu nome<input id="nm" autocomplete="name"></label>
+    <label>Telefone com DDD<input id="tel" type="tel" inputmode="tel" autocomplete="tel"></label>
+    <label>Crie um PIN (4 a 6 números)<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6"></label>
+    <button class="pri grande" id="cadastrar">Entrar</button>
+    <p class="erro" id="er"></p>
+  </div>
 </div>
+<div id="espera" class="card" style="text-align:center" hidden><div class="big" style="font-size:28px">Cadastro enviado</div><p>Aguardando a expedição aprovar. Esta tela atualiza sozinha.</p></div>
+<div id="app" hidden>
+  <div id="avisos" class="card" style="margin-bottom:12px"></div>
+  <div id="estado" class="card" style="text-align:center"></div>
+  <div id="saida" class="list" style="margin-top:12px"></div>
+</div>
+<p class="mut" style="margin-top:24px" id="rodape" hidden><button id="trocar">Desconectar este celular</button></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script><script src="comum.js"></script><script src="motoboy.js"></script>
