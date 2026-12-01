@@ -63,15 +63,35 @@ window.carregarRuas = async () => {
   for (const x of raw) {
     const r = { id: x[0], n: x[1], b: x[3], prox: new Set(x[7].map(i => raw[i][0])), cruz: new Set(x[8].map(i => raw[i][0])), s: x[9] };
     RUAS.set(r.id, r);
-    for (const nm of [x[1], ...(x[11] || [])]) { const k = chave(nm); if (k && !IDX.has(k)) IDX.set(k, r.id); }
+    for (const nm of [x[1], ...(x[11] || [])]) { const k = chave(nm); if (!k) continue; const l = IDX.get(k) || []; if (!l.includes(r.id)) l.push(r.id); IDX.set(k, l); }
   }
   KEYS = [...IDX.keys()];
 };
-window.ruaDe = texto => {
+// Acha a rua oficial. Aceita erro de digitação e nome incompleto ("Agostinho", "Freei Vicente…")
+// e, quando há mais de uma rua possível, prefere a do bairro que o cliente digitou.
+window.ruaDe = (texto, bairro) => {
   const k = chave(texto); if (!k || !IDX) return null;
-  if (IDX.has(k)) return RUAS.get(IDX.get(k));
-  let best = null, bd = 99; for (const c of KEYS) { const d = lev(k, c); if (d < bd) { bd = d; best = c; } }
-  return best && bd <= Math.max(2, Math.floor(k.length / 8)) ? RUAS.get(IDX.get(best)) : null;
+  const cand = new Map(); // id -> distância
+  const add = (key, d) => { for (const id of IDX.get(key) || []) if (!cand.has(id) || cand.get(id) > d) cand.set(id, d); };
+  const tentar = (kk, extra) => {
+    if (!kk || kk.length < 4) return;
+    if (IDX.has(kk)) add(kk, extra);
+    const lim = Math.max(2, Math.floor(kk.length / 6));
+    for (const c of KEYS) {
+      if (kk.length >= 6 && c.length >= 6 && (c.includes(kk) || kk.includes(c))) add(c, extra + 1);
+      else { const d = lev(kk, c); if (d <= lim) add(c, extra + d); }
+    }
+  };
+  tentar(k, 0);
+  // Sem a primeira palavra (ex.: "Freei Vicente Salvador" → "Vicente Salvador")
+  const palavras = fold(texto).replace(TIPOS, ' ').trim().split(/\s+/);
+  if (palavras.length > 2) tentar(chave(palavras.slice(1).join(' ')), 1);
+  if (!cand.size) return null;
+  const bf = fold(bairro).replace(/^(JARDIM|JD|VILA|VL|BALNEARIO|PARQUE)\s+/, '');
+  const noBairro = r => !!bf && r.b.some(x => { const xb = fold(x); return bf.includes(xb) || xb.includes(bf); });
+  let best = null, bs = 1e9;
+  for (const [id, d] of cand) { const r = RUAS.get(id); const sc = d - (noBairro(r) ? 3 : 0); if (sc < bs) { bs = sc; best = r; } }
+  return best;
 };
 const pontos = (a, b) => {
   if (a.ruaRef && b.ruaRef) {
@@ -91,7 +111,7 @@ const pontos = (a, b) => {
 };
 // Prepara um pedido do banco: rua oficial, setor e folga no prazo
 window.prepararPedido = p => {
-  const ruaRef = ruaDe(p.rua);
+  const ruaRef = ruaDe(p.rua, p.bairro);
   const prazo = new Date(p.criado).getTime() + (p.prazo_max || 59) * 60000;
   return { ...p, ruaRef, setor: ruaRef ? ruaRef.s : null, prazo, folga: Math.round((prazo - Date.now() - 15 * 60000) / 60000) };
 };
