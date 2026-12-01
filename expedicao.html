@@ -4,19 +4,20 @@
 <body>
 <header class="top"><h1>Expedição</h1><span class="rel" id="rel">--:--</span>
 <div class="st"><span><b id="k-fila">0</b> aguardando saída</span><span><b id="k-coz">0</b> na cozinha</span><span><b id="k-pr">0</b> prontas</span><span><b id="k-mb">0</b> motoboys na fila</span><span><b id="k-rota">0</b> na rua</span></div>
-<label class="row" style="color:#fff;font-weight:600"><input type="checkbox" id="auto" style="min-height:auto;width:22px;height:22px"> Entregar pronta ao 1º da fila automaticamente</label>
+<label class="row" style="color:#fff;font-weight:600"><input type="checkbox" id="auto" style="min-height:auto;width:22px;height:22px"> Entregar pronta ao 1º da fila automaticamente (desligue para escolher o motoboy)</label>
 <a href="index.html">Menu</a></header>
 <main>
 <p class="erro" id="aviso"></p>
 <div class="cols">
-<section><h2>Sugestões de saída</h2><p class="mut">Menor folga primeiro. "Mandar" coloca a saída na esteira com menos fila.</p><div id="sug" class="list"></div>
+<section><h2>Sugestões de saída</h2><p class="mut">Menor folga primeiro. "Mandar" coloca a saída na esteira escolhida abaixo (ou na mais livre).</p><div id="selbar"></div><div id="sug" class="list"></div>
 <h2>Aguardando par</h2><div id="esp" class="list"></div></section>
 <section><h2>Esteiras</h2><div id="est" class="list"></div></section>
 <section><h2>Motoboys na fila</h2><div id="fila" class="list"></div>
 <h2>Prontas</h2><div id="prontas" class="list"></div>
-<h2>Na rua</h2><div id="rota" class="list"></div></section>
+<h2>Na rua</h2><div id="rota" class="list"></div>
+<h2>Taxas dos motoboys (turno)</h2><div id="taxas" class="list"></div></section>
 </div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script><script src="comum.js"></script><script src="expedicao.js"></script>
 </body></html>

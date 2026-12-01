@@ -134,3 +134,20 @@ window.sugerirSaidas = fila => {
 };
 window.nomeSetor = s => s ? (SETOR_NOME[s] || s) : 'sem setor';
 window.distanciaM = (a, b, c, d) => { const R = 6371000, r = x => x * Math.PI / 180; const dl = r(c - a), dn = r(d - b); const h = Math.sin(dl / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+
+// Taxa do motoboy por entrega, pelo setor da rua (ajuste os valores aqui).
+window.TAXAS = {
+  4: ['melvi', 'imperador', 'samambaia', 'parque-das-americas', 'esmeralda', 'intermediaria', 'ribeiropolis-fundao', 'ribeiropolis'],
+  8: ['jardim-real', 'jardim-princesa', 'tupi', 'tupiry'],
+  7: ['ocian', 'quietude']
+};
+window.TAXA_PADRAO = 6;
+const TAXA_POR_SETOR = new Map(); for (const v in TAXAS) for (const s of TAXAS[v]) TAXA_POR_SETOR.set(s, +v);
+// Quando a rua não foi reconhecida, tenta pelo bairro que o cliente digitou.
+const TAXA_POR_BAIRRO = [[/MELVI|IMPERADOR|SAMAMBAIA|AMERICAS|ESMERALDA|RIBEIROPOLIS|JAPURA/, 4], [/REAL|PRINCESA|TUPIRY|TUPIRI|CAIEIRAS|\bTUPI\b/, 8], [/OCIAN|QUIETUDE/, 7]];
+window.taxaDe = p => {
+  if (p.setor && TAXA_POR_SETOR.has(p.setor)) return { v: TAXA_POR_SETOR.get(p.setor), certo: true };
+  if (p.setor) return { v: TAXA_PADRAO, certo: true };
+  const b = fold(p.bairro); for (const [re, v] of TAXA_POR_BAIRRO) if (re.test(b)) return { v, certo: false };
+  return { v: TAXA_PADRAO, certo: false };
+};
