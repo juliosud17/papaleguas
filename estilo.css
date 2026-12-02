@@ -111,3 +111,13 @@ label{display:grid;gap:4px;font-size:14px;font-weight:500}
 
 details.card summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;font-weight:500}
 details.card summary::-webkit-details-marker{display:none}
+
+/* Tablet no meio do forno: tela dividida, uma pista de cada lado */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.split .col-est+.col-est{border-left:3px dashed var(--line);padding-left:14px}
+.cab-est{display:grid;gap:2px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px;position:sticky;top:58px;z-index:2}
+.cab-est b{font-size:17px}
+button.mini-b{min-height:30px;font-size:13px;padding:0 10px;border-radius:8px;margin-left:6px}
+body.dividida .itens{font-size:17px}
+body.dividida button.grande{min-height:56px;font-size:17px}
+@media (max-width:700px){.split{grid-template-columns:1fr}.split .col-est+.col-est{border-left:0;padding-left:0;border-top:3px dashed var(--line);padding-top:12px}}
