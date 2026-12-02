@@ -47,7 +47,8 @@
   const opcoesMotoboy = (selecionado) => {
     const naFila = D.fila.map(f => f.motoboy_id);
     const fora = D.func.filter(f => f.papel === 'motoboy' && f.ativo && !naFila.includes(f.id)).sort((a, b) => a.nome.localeCompare(b.nome));
-    return naFila.map((id, i) => `<option value="${id}"${id === selecionado ? ' selected' : ''}>${i + 1}º da fila · ${esc(nomeF(id))}</option>`).join('') + fora.map(f => `<option value="${f.id}"${f.id === selecionado ? ' selected' : ''}>${esc(f.nome)} (fora da fila)</option>`).join('');
+    const com = id => { const n = D.saidas.filter(s => s.motoboy_id === id && ['pronta', 'em_rota'].includes(s.status)).length; return n ? ` · já com ${n} saída${n > 1 ? 's' : ''}` : ''; };
+    return naFila.map((id, i) => `<option value="${id}"${id === selecionado ? ' selected' : ''}>${i + 1}º da fila · ${esc(nomeF(id))}</option>`).join('') + fora.map(f => `<option value="${f.id}"${f.id === selecionado ? ' selected' : ''}>${esc(f.nome)} (fora da fila${com(f.id)})</option>`).join('');
   };
 
   function render() {

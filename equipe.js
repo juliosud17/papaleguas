@@ -1,4 +1,5 @@
 (async () => {
+  document.addEventListener('change', async e => { if (e.target.id === 'qrOn') { await sb.from('loja').update({ chegada_qr: e.target.checked }).eq('id', 1); } });
   await exigirLogin();
   const PAPEL = { pizzaiolo: 'Pizzaiolo', forneiro: 'Forneiro', motoboy: 'Motoboy', expedicao: 'Expedição' };
   const msg = t => { $('#msg').textContent = t || ''; };
@@ -10,6 +11,7 @@
     const L = l.data || {};
     $('#loc').textContent = L.lat ? `Marcada em ${L.lat.toFixed(5)}, ${L.lng.toFixed(5)}` : 'Ainda não marcada: o motoboy entra na fila de qualquer lugar.';
     $('#raio').value = L.raio_chegada_m || 150;
+    $('#qrOn').checked = L.chegada_qr !== false;
   }
   document.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return; msg('');

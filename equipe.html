@@ -9,6 +9,7 @@
 <div class="form card"><label>Nome<input id="n"></label><label>Função<select id="p"><option value="pizzaiolo">Pizzaiolo</option><option value="forneiro">Forneiro</option><option value="motoboy">Motoboy</option><option value="expedicao">Expedição</option></select></label><label>PIN (4 números, obrigatório para motoboy)<input id="pin" inputmode="numeric" maxlength="6"></label><button class="pri" id="add">Cadastrar</button></div>
 <h2>Equipe</h2><div id="lista" class="list"></div>
 <h2>Esteiras ligadas hoje</h2><p class="mut">Semana: 2 esteiras (forno A). Fim de semana: as 4.</p><div id="est" class="list"></div>
+<h2>Chegada dos motoboys</h2><div class="card"><label class="row"><input type="checkbox" id="qrOn" style="width:22px;height:22px"> Motoboy só entra na fila lendo o QR code da tela <a href="qr.html">QR de chegada</a></label><p class="mut">Desligado: vale o botão "Cheguei" com GPS (usa a localização abaixo).</p></div>
 <h2>Localização da pizzaria</h2><p class="mut">Faça isto uma vez, de dentro da pizzaria. O motoboy só entra na fila se estiver a menos do raio abaixo.</p>
 <div class="card"><div id="loc"></div><div class="row"><button id="aqui">Usar a localização deste aparelho</button><label class="row">Raio (m)<input id="raio" type="number" min="30" max="1000" style="width:110px"></label><button id="salvaRaio">Salvar raio</button></div></div>
 </main>
