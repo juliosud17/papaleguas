@@ -121,3 +121,9 @@ button.mini-b{min-height:30px;font-size:13px;padding:0 10px;border-radius:8px;ma
 body.dividida .itens{font-size:17px}
 body.dividida button.grande{min-height:56px;font-size:17px}
 @media (max-width:700px){.split{grid-template-columns:1fr}.split .col-est+.col-est{border-left:0;padding-left:0;border-top:3px dashed var(--line);padding-top:12px}}
+
+/* Chaves do piloto automático no topo da Expedição */
+.chaves{display:flex;flex-wrap:wrap;gap:6px 14px;width:100%}
+.chaves label{display:flex;align-items:center;gap:6px;color:#fff;font-size:14px;font-weight:500;background:rgba(255,255,255,.14);border-radius:999px;padding:4px 12px}
+.chaves input{width:18px;height:18px;min-height:auto;accent-color:#fff}
+.chaves small{opacity:.8}

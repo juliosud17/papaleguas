@@ -123,6 +123,7 @@ const pontos = (a, b) => {
 const LONGAS = new Set(['diamantino-cruz-ferreira-mourao', 'doutor-roberto-de-almeida-vinhas-marginal', 'presidente-kennedy', 'presidente-castelo-branco-orla']);
 const TRECHO = [[/NOVA MIRIM|ALOHA/, 'nova-mirim'], [/CURVA/, 'esmeralda'], [/ESMERALDA/, 'esmeralda'], [/RIBEIROPOLIS|JAPURA/, 'intermediaria'], [/SAMAMBAIA/, 'samambaia'], [/AMERICAS/, 'parque-das-americas'], [/MELVI/, 'melvi'], [/IMPERADOR/, 'imperador'], [/PRINCESA/, 'jardim-princesa'], [/\bREAL\b/, 'jardim-real'], [/CAICARA/, 'caicara'], [/MARACANA/, 'maracana'], [/MIRIM/, 'mirim'], [/OCIAN/, 'ocian'], [/TUPIRY|TUPIRI|CAIEIRAS/, 'tupiry'], [/\bTUPI\b/, 'tupi'], [/QUIETUDE/, 'quietude'], [/ANHANGUERA/, 'anhanguera']];
 const trechoDe = bairro => { const b = fold(bairro); for (const [re, s] of TRECHO) if (re.test(b)) return s; return null; };
+window.pontos = pontos;
 window.prepararPedido = p => {
   const ruaRef = ruaDe(p.rua, p.bairro);
   if (ruaRef && LONGAS.has(ruaRef.id)) {

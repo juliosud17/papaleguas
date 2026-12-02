@@ -1,9 +1,10 @@
 (async () => {
   await exigirLogin(); await carregarRuas();
-  let D = { pedidos: [], saidas: [], esteiras: [], fila: [], func: [], entregas: [] }, SUG = [], ocupado = false, pendente = false;
+  let D = { pedidos: [], saidas: [], esteiras: [], fila: [], func: [], entregas: [], loja: {} }, SUG = [], ocupado = false, pendente = false;
   const SEL = new Set(); // pedidos marcados para mandar juntos
-  try { $('#auto').checked = localStorage.getItem('auto') === '1'; } catch (e) {}
-  $('#auto').onchange = () => { try { localStorage.setItem('auto', $('#auto').checked ? '1' : '0'); } catch (e) {} };
+  // Chaves do piloto automático: ficam no banco e valem para todos os aparelhos.
+  const CHAVES = { autoMandar: 'auto_mandar', autoMoto: 'auto_motoboy', qrOn: 'chegada_qr' };
+  for (const [el, col] of Object.entries(CHAVES)) $('#' + el).onchange = async e => { await sb.from('loja').update({ [col]: e.target.checked }).eq('id', 1); carregar(); };
   const nomeF = id => (D.func.find(f => f.id === id) || {}).nome || '—';
   const ped = id => D.pedidos.find(p => p.id === id);
   const brl = n => 'R$ ' + Number(n).toFixed(2).replace('.', ',');
@@ -13,25 +14,28 @@
 
   async function carregar() {
     const desde = new Date(Date.now() - 16 * 3600e3).toISOString();
-    const [p, s, e, f, fu, en] = await Promise.all([
+    const [p, s, e, f, fu, en, lj] = await Promise.all([
       sb.from('pedidos').select('*').gte('criado', desde),
       sb.from('saidas').select('*').gte('criada', desde).neq('status', 'cancelada').order('ordem'),
       sb.from('esteiras').select('*').order('id'),
       sb.from('fila_motoboys').select('*').order('chegou_em'),
       sb.from('funcionarios').select(FUNC_COLS),
-      sb.from('entregas').select('saida_id,pedido_id,ts_entregue').gte('ts_entregue', desde)
+      sb.from('entregas').select('saida_id,pedido_id,ts_entregue').gte('ts_entregue', desde),
+      sb.from('loja').select('*').eq('id', 1).single()
     ]);
     if (p.error || s.error) { $('#aviso').textContent = 'Erro ao ler o banco: ' + (p.error || s.error).message; return; }
-    D = { pedidos: (p.data || []).map(prepararPedido), saidas: s.data || [], esteiras: e.data || [], fila: f.data || [], func: fu.data || [], entregas: en.data || [] };
+    D = { pedidos: (p.data || []).map(prepararPedido), saidas: s.data || [], esteiras: e.data || [], fila: f.data || [], func: fu.data || [], entregas: en.data || [], loja: lj.data || {} };
+    for (const [el, col] of Object.entries(CHAVES)) $('#' + el).checked = !!D.loja[col];
     $('#aviso').textContent = D.pedidos.length ? '' : 'Nenhum pedido chegou ainda. Confira se o Chrome com a extensão e o painel do Anota AI estão abertos.';
     // Não redesenha enquanto alguém escolhe numa lista (senão a lista fecha na mão).
     if (document.activeElement && document.activeElement.tagName === 'SELECT') { pendente = true; return; }
-    render(); if ($('#auto').checked) autoAtribuir();
+    render(); piloto();
   }
   document.addEventListener('focusout', () => { if (pendente) { pendente = false; setTimeout(render, 50); } });
 
   const cardPed = (p, comSel) => {
     const tags = [];
+    if (p.geo_origem === 'memoria') tags.push('<span class="tag st-pronta" title="local aprendido nas entregas">📍 no mapa</span>');
     if (!p.ruaRef) tags.push('<span class="tag erro">rua não reconhecida</span>');
     else if (p.longa && p.trechoIncerto) tags.push('<span class="tag erro">avenida longa: confira o bairro</span>');
     else if (p.longa) tags.push('<span class="tag">avenida longa · trecho pelo bairro</span>');
@@ -110,17 +114,51 @@
   }
 
   const esteiraLivre = () => { const ativas = D.esteiras.filter(e => e.ativa); if (!ativas.length) return null; const carga = e => D.saidas.filter(s => s.esteira_id === e.id && ['fila', 'montando', 'forno'].includes(s.status)).length; return ativas.sort((a, b) => carga(a) - carga(b) || a.id - b.id)[0].id; };
-  async function mandar(grupo, motivo) {
-    const escolhida = +($('#estSel') && $('#estSel').value) || null;
+  async function mandar(grupo, motivo, auto) {
+    const escolhida = auto ? null : (+($('#estSel') && $('#estSel').value) || null);
     const est = escolhida || esteiraLivre(); if (!est) { alertar('Ative ao menos uma esteira em Equipe.'); return; }
-    await sb.from('saidas').insert({ pedidos: grupo.map(p => p.id), setores: grupo.map(p => p.setor || ''), motivo, esteira_id: est });
+    const { error } = await sb.rpc('criar_saida', { p_pedidos: grupo.map(p => p.id), p_setores: grupo.map(p => p.setor || ''), p_motivo: motivo, p_esteira: est });
+    if (error) { alertar('Não criou a saída: ' + error.message); return false; }
+    D.saidas.push({ id: 'tmp', esteira_id: est, status: 'fila', pedidos: grupo.map(p => p.id) }); // conta na carga até recarregar
+    return true;
   }
   async function atribuir(sid, m) {
     m = m || (D.fila[0] && D.fila[0].motoboy_id); if (!m) return;
     const { error } = await sb.from('saidas').update({ motoboy_id: m, ts_atribuida: new Date().toISOString() }).eq('id', sid).is('motoboy_id', null);
     if (!error) await sb.from('fila_motoboys').delete().eq('motoboy_id', m);
   }
-  async function autoAtribuir() { if (ocupado) return; ocupado = true; try { for (const s of D.saidas.filter(s => s.status === 'pronta' && !s.motoboy_id).sort((a, b) => new Date(a.ts_pronta) - new Date(b.ts_pronta))) { if (!D.fila.length) break; await atribuir(s.id); D.fila.shift(); } } finally { ocupado = false; } }
+  // Piloto automático: manda as sugestões para as esteiras e entrega as prontas aos motoboys da fila.
+  async function piloto() {
+    if (ocupado || (!D.loja.auto_mandar && !D.loja.auto_motoboy)) return;
+    ocupado = true; let mexeu = false;
+    try {
+      if (D.loja.auto_mandar) for (const s of SUG) { if (await mandar(s.grupo, 'automático: ' + s.motivo, true)) mexeu = true; else break; }
+      if (D.loja.auto_motoboy) mexeu = (await autoAtribuir()) || mexeu;
+    } finally { ocupado = false; }
+    if (mexeu) setTimeout(carregar, 300);
+  }
+  const notaSaidas = (a, b) => { let m = 0; for (const x of a.pedidos) for (const y of b.pedidos) { const p = ped(x), q = ped(y); if (p && q) m = Math.max(m, pontos(p, q)[0]); } return m; };
+  const atrasada = s => s.pedidos.some(id => { const p = ped(id); return p && p.prazo - Date.now() < 15 * 60000; });
+  async function autoAtribuir() {
+    const semBoy = D.saidas.filter(s => s.status === 'pronta' && !s.motoboy_id).sort((a, b) => new Date(a.ts_pronta) - new Date(b.ts_pronta));
+    const fila = D.fila.map(f => f.motoboy_id); let mexeu = false;
+    while (semBoy.length && fila.length) {
+      const m = fila.shift(), dar = [semBoy.shift()];
+      // Sua regra: acumulou pronta sem motoboy (4 ou mais esperando e ninguém na fila) → até 4 pedidos por motoboy.
+      if (!fila.length && semBoy.length >= 3 && !atrasada(dar[0])) {
+        let total = dar[0].pedidos.length;
+        while (total < 4) {
+          let melhor = null, nota = 0;
+          for (const s of semBoy) { const v = notaSaidas(dar[0], s); if (v >= 35 && total + s.pedidos.length <= 4 && v > nota && !atrasada(s)) { melhor = s; nota = v; } }
+          if (!melhor) break;
+          dar.push(melhor); semBoy.splice(semBoy.indexOf(melhor), 1); total += melhor.pedidos.length;
+        }
+      }
+      for (const s of dar) await sb.from('saidas').update({ motoboy_id: m, ts_atribuida: new Date().toISOString() }).eq('id', s.id).is('motoboy_id', null);
+      await sb.from('fila_motoboys').delete().eq('motoboy_id', m); mexeu = true;
+    }
+    return mexeu;
+  }
   const setoresDe = ids => ids.map(id => (ped(id) || {}).setor || '');
   async function tirar(sid, pid) {
     const s = D.saidas.find(x => x.id === sid); if (!s) return;
@@ -166,7 +204,7 @@
     } catch (err) { alertar('Não salvou: ' + err.message); }
     await carregar();
   });
-  aoVivo('expedicao', ['pedidos', 'saidas', 'fila_motoboys', 'esteiras', 'entregas'], carregar);
+  aoVivo('expedicao', ['pedidos', 'saidas', 'fila_motoboys', 'esteiras', 'entregas', 'loja'], carregar);
   setInterval(() => $('#rel').textContent = hm(Date.now()), 15000);
   carregar();
 })();
