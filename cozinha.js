@@ -70,8 +70,10 @@
       const acao = s.status === 'fila' ? `<button class="grande pri" data-st="montando" data-id="${s.id}" data-est="${id}">Começar a montar</button>` : s.status === 'montando' ? `<button class="grande laranja" data-st="forno" data-id="${s.id}" data-est="${id}">Foi pro forno</button>` : `<button class="grande ok" data-st="pronta" data-id="${s.id}" data-est="${id}">Saiu do forno · pronta</button>`;
       const tempo = s.status === 'fila' ? 'aguardando há ' + minDesde(s.criada) + ' min' : s.status === 'montando' ? 'montando há ' + minDesde(s.ts_montando) + ' min' : 'no forno há ' + minDesde(s.ts_forno) + ' min';
       return `<div class="card s-${s.status}${i === 0 ? ' atual' : ''}"><div class="h"><span>${i + 1}ª saída · ${s.pedidos.length} pedido${s.pedidos.length > 1 ? 's' : ''}</span><span class="tag st-${s.status}">${esc(tempo)}</span></div>${s.pedidos.map(x => { const p = pd(x); return `<div class="ped"><div class="l1"><span>Pedido #${esc(p.num || '?')}</span><span class="mut">${hm(p.criado)}</span></div><div class="itens">${itensHtml(p.itens) || 'itens não lidos'}</div></div>`; }).join('')}${acao}</div>`;
-    }).join('') || '<div class="vazio">Nenhuma saída para esta esteira agora.</div>';
-    return `<section class="col-est"><div class="cab-est"><div><b>${esc(est.nome || '')}</b>${est.ativa === false ? ' <span class="tag erro">desligada</span>' : ''}</div><div class="mut">${t ? `Pizzaiolo: <b>${esc(nomeF(t.pizzaiolo_id))}</b> · Forneiro: <b>${esc(nomeF(t.forneiro_id))}</b>` : 'sem equipe'} <button class="mini-b" data-trocar="${id}">Trocar</button></div></div><div class="list">${cards}</div></section>`;
+    }).join('');
+    const livre = !ss.some(s => ['fila', 'montando'].includes(s.status));
+    const aviso = livre ? '<div class="card s-fila"><div class="h"><span>Pizzaiolo livre</span><span class="tag st-fila">aguardando</span></div><div class="mut">A próxima saída aparece aqui assim que a expedição mandar.</div></div>' : '';
+    return `<section class="col-est"><div class="cab-est"><div><b>${esc(est.nome || '')}</b>${est.ativa === false ? ' <span class="tag erro">desligada</span>' : ''}</div><div class="mut">${t ? `Pizzaiolo: <b>${esc(nomeF(t.pizzaiolo_id))}</b> · Forneiro: <b>${esc(nomeF(t.forneiro_id))}</b>` : 'sem equipe'} <button class="mini-b" data-trocar="${id}">Trocar</button></div></div><div class="list">${aviso}${cards}</div></section>`;
   }
   function render() {
     $('#rel').textContent = hm(Date.now());

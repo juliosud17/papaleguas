@@ -1,6 +1,6 @@
 (async () => {
   await exigirLogin(); await carregarRuas();
-  let D = { pedidos: [], saidas: [], esteiras: [], fila: [], func: [], entregas: [], loja: {} }, SUG = [], ocupado = false, pendente = false;
+  let D = { pedidos: [], saidas: [], esteiras: [], fila: [], func: [], entregas: [], loja: {} }, SUG = [], ESP = [], ocupado = false, pendente = false;
   const SEL = new Set(); // pedidos marcados para mandar juntos
   // Chaves do piloto automático: ficam no banco e valem para todos os aparelhos.
   const CHAVES = { autoMandar: 'auto_mandar', autoMoto: 'auto_motoboy', qrOn: 'chegada_qr' };
@@ -62,7 +62,7 @@
     const emSaida = new Set(D.saidas.flatMap(s => s.pedidos));
     const fila = D.pedidos.filter(p => p.modo === 'delivery' && (p.status_anota === 1 || p.status_anota === 2) && !emSaida.has(p.id));
     for (const id of [...SEL]) if (!fila.some(p => p.id === id)) SEL.delete(id);
-    const { sug, esp } = sugerirSaidas(fila); SUG = sug;
+    const { sug, esp } = sugerirSaidas(fila); SUG = sug; ESP = esp;
     const coz = D.saidas.filter(s => ['fila', 'montando', 'forno'].includes(s.status));
     const prontas = D.saidas.filter(s => s.status === 'pronta');
     const rota = D.saidas.filter(s => s.status === 'em_rota');
@@ -114,8 +114,8 @@
   }
 
   const esteiraLivre = () => { const ativas = D.esteiras.filter(e => e.ativa); if (!ativas.length) return null; const carga = e => D.saidas.filter(s => s.esteira_id === e.id && ['fila', 'montando', 'forno'].includes(s.status)).length; return ativas.sort((a, b) => carga(a) - carga(b) || a.id - b.id)[0].id; };
-  async function mandar(grupo, motivo, auto) {
-    const escolhida = auto ? null : (+($('#estSel') && $('#estSel').value) || null);
+  async function mandar(grupo, motivo, auto, estForcada) {
+    const escolhida = estForcada || (auto ? null : (+($('#estSel') && $('#estSel').value) || null));
     const est = escolhida || esteiraLivre(); if (!est) { alertar('Ative ao menos uma esteira em Equipe.'); return; }
     const { error } = await sb.rpc('criar_saida', { p_pedidos: grupo.map(p => p.id), p_setores: grupo.map(p => p.setor || ''), p_motivo: motivo, p_esteira: est });
     if (error) { alertar('Não criou a saída: ' + error.message); return false; }
@@ -132,7 +132,15 @@
     if (ocupado || (!D.loja.auto_mandar && !D.loja.auto_motoboy)) return;
     ocupado = true; let mexeu = false;
     try {
-      if (D.loja.auto_mandar) for (const s of SUG) { if (await mandar(s.grupo, 'automático: ' + s.motivo, true)) mexeu = true; else break; }
+      if (D.loja.auto_mandar) {
+        // Uma saída por vez para cada pizzaiolo: só manda para a esteira que não tem nada na fila nem montando.
+        // Até lá os pedidos ficam soltos e o agrupamento continua melhorando a cada pedido novo.
+        const livres = D.esteiras.filter(e => e.ativa && !D.saidas.some(s => s.esteira_id === e.id && ['fila', 'montando'].includes(s.status)))
+          .sort((a, b) => D.saidas.filter(s => s.esteira_id === a.id && s.status === 'forno').length - D.saidas.filter(s => s.esteira_id === b.id && s.status === 'forno').length || a.id - b.id);
+        for (const s of SUG) { const e = livres.shift(); if (!e) break; if (await mandar(s.grupo, 'automático: ' + s.motivo, true, e.id)) mexeu = true; else break; }
+        // Pizzaiolo parado e nada combinando: adianta o pedido mais apertado (folga até 20 min).
+        for (const p of [...ESP].sort((a, b) => a.folga - b.folga)) { if (!livres.length || p.folga > 20) break; const e = livres.shift(); if (await mandar([p], 'automático: pizzaiolo livre, adiantando o mais apertado', true, e.id)) mexeu = true; }
+      }
       if (D.loja.auto_motoboy) mexeu = (await autoAtribuir()) || mexeu;
     } finally { ocupado = false; }
     if (mexeu) setTimeout(carregar, 300);
