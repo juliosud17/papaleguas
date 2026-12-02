@@ -53,11 +53,12 @@
   function render() {
     $('#rel').textContent = hm(Date.now());
     const s = E.saida, ps = E.pedidos || [];
+    $('#estado').className = 'card ' + (s ? 's-' + s.status : E.fila ? 's-fila' : '');
     if (s && s.status === 'pronta') $('#estado').innerHTML = `<div class="big">Sua vez!</div><p>Pegue ${E.saida.qtd > 1 ? 'as <b>' + E.saida.qtd + ' saídas</b>' : 'a saída'} no balcão.</p><button class="ok grande" id="peguei">Peguei, estou saindo</button>`;
     else if (s && s.status === 'em_rota') { const url = rotaUrl(ps); const todas = ps.length && ps.every(p => p.entregue); $('#estado').innerHTML = todas ? `<div class="big">Tudo entregue</div><p>Quando chegar na pizzaria:</p>${chegar()}` : `<div class="big">Em rota</div>${url ? `<p><a href="${esc(url)}" target="_blank" rel="noopener"><button class="azul grande">Abrir rota no Google Maps</button></a></p>` : ''}`; }
     else if (E.fila) $('#estado').innerHTML = `<p>Você é o</p><div class="big">${E.fila}º da fila</div><p class="mut">Chegou às ${hm(E.chegou_em)}. O celular apita quando for sua vez — deixe esta tela aberta.</p><button id="sairFila">Sair da fila</button>`;
     else $('#estado').innerHTML = `<p>Você não está na fila.</p>${chegar()}`;
-    $('#saida').innerHTML = s ? ps.map(p => `<div class="card"><div class="h"><span>Pedido #${esc(p.num)}</span>${p.entregue ? '<span class="tag st-pronta">entregue</span>' : ''}</div><div class="itens">${esc(p.rua)}${p.numero ? ', ' + esc(p.numero) : ''}</div><div class="mut">${esc(p.bairro || '')} · ${p.pizzas || 0} pizza(s)</div>${p.referencia ? `<div class="ref">📍 ${esc(p.referencia)}</div>` : ''}${pagHtml(p)}${telHtml(p)}${s.status === 'em_rota' && !p.entregue ? `<button class="ok grande" data-entregue="${esc(p.id)}">Entreguei</button>` : ''}</div>`).join('') : '';
+    $('#saida').innerHTML = s ? ps.map(p => `<div class="card ${p.entregue ? 's-pronta' : 's-em_rota'}"><div class="h"><span>Pedido #${esc(p.num)}</span>${p.entregue ? '<span class="tag st-pronta">entregue</span>' : ''}</div><div class="itens">${esc(p.rua)}${p.numero ? ', ' + esc(p.numero) : ''}</div><div class="mut">${esc(p.bairro || '')} · ${p.pizzas || 0} pizza(s)</div>${p.referencia ? `<div class="ref">📍 ${esc(p.referencia)}</div>` : ''}${pagHtml(p)}${telHtml(p)}${s.status === 'em_rota' && !p.entregue ? `<button class="ok grande" data-entregue="${esc(p.id)}">Entreguei</button>` : ''}</div>`).join('') : '';
   }
 
   document.addEventListener('click', async e => {

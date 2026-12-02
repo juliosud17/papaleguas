@@ -27,14 +27,32 @@
     if (D.turno) { $('#sp').value = D.turno.pizzaiolo_id || ''; $('#sf').value = D.turno.forneiro_id || ''; }
     mostra('troca');
   }
-  const linhaItem = t => { t = String(t); const sub = t.startsWith('↳ '), obs = t.startsWith('✎ '); const cls = obs ? 'it-obs' : sub ? 'it-sub' : 'it-top'; const forte = /borda/i.test(t) ? ' it-borda' : ''; return `<div class="${cls}${forte}">${esc(obs ? 'OBS: ' + t.slice(2) : sub ? t.slice(2) : t)}</div>`; };
+  // Itens organizados: pizza em destaque, sabores/borda embaixo, observação em vermelho, outros itens (bebida, doce) em cinza.
+  function itensHtml(lista) {
+    const out = []; let topo = '', pizza = false;
+    for (let t of (lista || []).map(String)) {
+      if (t.startsWith('✎ ')) { out.push(`<div class="it-obs">OBS: ${esc(t.slice(2).replace(/^Pedido:\s*/, ''))}</div>`); continue; }
+      if (t.startsWith('↳ ')) {
+        t = t.slice(2);
+        if (t.replace(/^\d+x\s*/, '').trim().toLowerCase() === topo.toLowerCase()) continue; // repetiu o nome do item
+        if (/:$/.test(t)) { out.push(`<div class="it-grupo">${esc(t.slice(0, -1))}</div>`); continue; }
+        const nome = t.replace(/^1x\s+/, '');
+        out.push(`<div class="it-sub${/borda/i.test(t) ? ' it-borda' : ''}">${esc(nome)}</div>`);
+        continue;
+      }
+      const m = t.match(/^(\d+)x\s+(.*)$/); const q = m ? m[1] : '1'; topo = (m ? m[2] : t).trim();
+      pizza = /pizza|sabor|broto|calzone|esfiha/i.test(topo);
+      out.push(pizza ? `<div class="it-top"><span class="q">${esc(q)}×</span>${esc(topo)}</div>` : `<div class="it-outro">${esc(q)}× ${esc(topo)}</div>`);
+    }
+    return out.join('');
+  }
   function render() {
     $('#rel').textContent = hm(Date.now());
     const pd = id => D.pedidos.find(p => p.id === id) || {};
     $('#lista').innerHTML = D.saidas.map((s, i) => {
-      const acao = s.status === 'fila' ? `<button class="grande pri" data-st="montando" data-id="${s.id}">Começar a montar</button>` : s.status === 'montando' ? `<button class="grande azul" data-st="forno" data-id="${s.id}">Foi pro forno</button>` : `<button class="grande ok" data-st="pronta" data-id="${s.id}">Saiu do forno · pronta</button>`;
+      const acao = s.status === 'fila' ? `<button class="grande pri" data-st="montando" data-id="${s.id}">Começar a montar</button>` : s.status === 'montando' ? `<button class="grande laranja" data-st="forno" data-id="${s.id}">Foi pro forno</button>` : `<button class="grande ok" data-st="pronta" data-id="${s.id}">Saiu do forno · pronta</button>`;
       const tempo = s.status === 'fila' ? 'aguardando há ' + minDesde(s.criada) + ' min' : s.status === 'montando' ? 'montando há ' + minDesde(s.ts_montando) + ' min' : 'no forno há ' + minDesde(s.ts_forno) + ' min';
-      return `<div class="card${i === 0 ? ' urg' : ''}"><div class="h"><span>${i + 1}ª saída · ${s.pedidos.length} pedido${s.pedidos.length > 1 ? 's' : ''}</span><span class="tag st-${s.status}">${esc(tempo)}</span></div>${s.pedidos.map(id => { const p = pd(id); return `<div class="ped"><div class="l1"><span>Pedido #${esc(p.num || '?')}</span><span class="mut">${hm(p.criado)}</span></div><div class="itens">${(p.itens || []).map(linhaItem).join('') || 'itens não lidos'}</div></div>`; }).join('')}${acao}</div>`;
+      return `<div class="card s-${s.status}${i === 0 ? ' atual' : ''}"><div class="h"><span>${i + 1}ª saída · ${s.pedidos.length} pedido${s.pedidos.length > 1 ? 's' : ''}</span><span class="tag st-${s.status}">${esc(tempo)}</span></div>${s.pedidos.map(id => { const p = pd(id); return `<div class="ped"><div class="l1"><span>Pedido #${esc(p.num || '?')}</span><span class="mut">${hm(p.criado)}</span></div><div class="itens">${itensHtml(p.itens) || 'itens não lidos'}</div></div>`; }).join('')}${acao}</div>`;
     }).join('') || '<div class="vazio" style="font-size:22px">Nenhuma saída para esta esteira agora.</div>';
   }
   document.addEventListener('click', async e => {
