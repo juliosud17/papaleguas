@@ -22,7 +22,7 @@ Quatro telas que conversam em tempo real pelo Supabase:
 3. Em cada aparelho, abra o endereço, entre com a conta da pizzaria e escolha a tela. No celular do motoboy, use "Adicionar à tela inicial".
 
 ## 3. Extensão do Chrome (PC da expedição)
-Recarregue a extensão nova (v0.2) em `chrome://extensions`, clique em **Detalhes → Opções da extensão** e preencha URL, chave anon, e-mail e senha. Ela passa a mandar os pedidos do Anota AI para o banco.
+Recarregue a extensão nova (v0.4.1) em `chrome://extensions`, clique em **Detalhes → Opções da extensão** e preencha URL, chave anon, e-mail e senha. Ela passa a mandar os pedidos do Anota AI para o banco.
 
 ## Primeiro uso
 1. `equipe.html`: cadastre pizzaiolos, forneiros e motoboys (motoboy com PIN), ligue as esteiras do dia e, de dentro da pizzaria, toque em "Usar a localização deste aparelho".
@@ -32,4 +32,4 @@ Recarregue a extensão nova (v0.2) em `chrome://extensions`, clique em **Detalhe
 ## O que fica registrado (para medir e achar erros)
 - Cada saída: horário de criação, quem montou (pizzaiolo) e quando, quem colocou no forno (forneiro) e quando, quando ficou pronta, qual motoboy levou, quando saiu e quando voltou.
 - Cada entrega: horário e posição GPS da baixa — com o tempo isso vira o mapa exato de cada endereço.
-- Nome e telefone de cliente **não** são guardados.
+- Nome do cliente **não** é guardado. O telefone vai só para o motoboy poder ligar e é apagado depois de 16 horas.

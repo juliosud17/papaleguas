@@ -88,7 +88,9 @@ window.ruaDe = (texto, bairro) => {
   if (palavras.length > 2) tentar(chave(palavras.slice(1).join(' ')), 1);
   if (!cand.size) return null;
   const bf = fold(bairro).replace(/^(JARDIM|JD|VILA|VL|BALNEARIO|PARQUE)\s+/, '');
-  const noBairro = r => !!bf && r.b.some(x => { const xb = fold(x); return bf.includes(xb) || xb.includes(bf); });
+  // "Curva do S" (nome antigo, não oficial) = Esmeralda e parte do Ribeirópolis
+  const alvo = /CURVA/.test(bf) ? ['ESMERALDA', 'RIBEIROPOLIS'] : (bf ? [bf] : []);
+  const noBairro = r => r.b.some(x => { const xb = fold(x); return alvo.some(a => a.includes(xb) || xb.includes(a)); });
   let best = null, bs = 1e9;
   for (const [id, d] of cand) { const r = RUAS.get(id); const sc = d - (noBairro(r) ? 3 : 0); if (sc < bs) { bs = sc; best = r; } }
   return best;
@@ -144,7 +146,7 @@ window.TAXAS = {
 window.TAXA_PADRAO = 6;
 const TAXA_POR_SETOR = new Map(); for (const v in TAXAS) for (const s of TAXAS[v]) TAXA_POR_SETOR.set(s, +v);
 // Quando a rua não foi reconhecida, tenta pelo bairro que o cliente digitou.
-const TAXA_POR_BAIRRO = [[/MELVI|IMPERADOR|SAMAMBAIA|AMERICAS|ESMERALDA|RIBEIROPOLIS|JAPURA/, 4], [/REAL|PRINCESA|TUPIRY|TUPIRI|CAIEIRAS|\bTUPI\b/, 8], [/OCIAN|QUIETUDE/, 7]];
+const TAXA_POR_BAIRRO = [[/REAL|PRINCESA|TUPIRY|TUPIRI|CAIEIRAS|\bTUPI\b/, 8], [/MELVI|IMPERADOR|SAMAMBAIA|AMERICAS|ESMERALDA|RIBEIROPOLIS|JAPURA|CURVA/, 4], [/OCIAN|QUIETUDE/, 7]];
 window.taxaDe = p => {
   if (p.setor && TAXA_POR_SETOR.has(p.setor)) return { v: TAXA_POR_SETOR.get(p.setor), certo: true };
   if (p.setor) return { v: TAXA_PADRAO, certo: true };

@@ -52,3 +52,11 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600}
 .pag{padding:6px 8px;border-radius:6px;margin:6px 0;font-weight:800}
 .pag.ok{background:#dcfce7;color:#14532d}
 .pag.cobrar{background:#fee2e2;color:#991b1b}
+
+.sel{display:inline-flex;align-items:center;margin-right:6px}
+.sel input{width:22px;height:22px;min-height:auto}
+.ped.mini,.l1.mini{font-size:14px;padding:4px 0}
+.saida{border-top:1px solid #e5e7eb;padding-top:6px;margin-top:6px}
+.row select{min-height:38px;font:15px system-ui;border-radius:8px;border:1px solid #cbd5e1;padding:0 6px;max-width:100%}
+details.card summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+.alerta{color:#b45309;font-weight:700}
