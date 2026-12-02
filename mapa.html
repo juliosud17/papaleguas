@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mapa dos pedidos · Papaleguas</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="estilo.css"><meta name="theme-color" content="#c62a1f">
+<style>
+body{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.mapa-wrap{flex:1;display:grid;grid-template-columns:1fr 320px;min-height:0}
+#mapa{height:100%;min-height:300px}
+aside{overflow:auto;border-left:1px solid var(--line);background:var(--bg);padding:10px 12px}
+.leg{display:grid;gap:6px}
+.leg label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 10px;cursor:pointer}
+.leg input{width:18px;height:18px;min-height:auto}
+.leg .n{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mut)}
+.bola{width:14px;height:14px;border-radius:50%;flex:none;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.semloc{font-size:14px;display:grid;gap:4px}
+.semloc div{background:#fff;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;padding:5px 8px}
+.pin{background:none;border:0}
+.pin span{position:absolute;left:50%;top:5px;transform:translateX(-50%);font:700 10px system-ui;color:#fff;white-space:nowrap}
+.leaflet-popup-content{font:14px/1.4 system-ui;margin:10px 12px}
+.leaflet-popup-content b{font-weight:600}
+@media (max-width:760px){.mapa-wrap{grid-template-columns:1fr;grid-template-rows:60vh auto}body{overflow:auto;height:auto}aside{border-left:0;border-top:1px solid var(--line)}}
+</style></head>
+<body>
+<header class="top"><h1>Mapa dos pedidos</h1><span class="rel" id="rel">--:--</span><div class="st" id="resumo"></div><a href="index.html">Menu</a></header>
+<div class="mapa-wrap"><div id="mapa"></div>
+<aside><h2 style="margin-top:4px">Mostrar</h2><div class="leg" id="leg"></div>
+<h2>Na rua por motoboy</h2><div class="semloc" id="boys"></div>
+<h2>Sem local no mapa</h2><p class="mut" style="margin:0 0 6px">Pedidos sem GPS do cliente e ainda não aprendidos nas entregas.</p><div class="semloc" id="semloc"></div></aside></div>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script><script src="comum.js"></script><script src="mapa.js?v=202612012301"></script>
+</body></html>
