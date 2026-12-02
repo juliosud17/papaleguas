@@ -96,7 +96,14 @@ window.ruaDe = (texto, bairro) => {
   return best;
 };
 const pontos = (a, b) => {
-  if (a.ruaRef && b.ruaRef) {
+  if (a.ruaRef && b.ruaRef && (a.longa || b.longa)) {
+    // Avenida que corta vários bairros: só vale "mesma rua/vizinha" se for no mesmo trecho (mesmo setor).
+    if (a.setor && a.setor === b.setor) {
+      if (a.ruaRef.id === b.ruaRef.id) return [95, 'mesma avenida, mesmo trecho'];
+      if (a.ruaRef.prox.has(b.ruaRef.id)) return [85, 'ruas próximas'];
+      if (a.ruaRef.cruz.has(b.ruaRef.id)) return [70, 'ruas que se cruzam'];
+    }
+  } else if (a.ruaRef && b.ruaRef) {
     if (a.ruaRef.id === b.ruaRef.id) return [100, 'mesma rua'];
     if (a.ruaRef.prox.has(b.ruaRef.id)) return [85, 'ruas próximas'];
     if (a.ruaRef.cruz.has(b.ruaRef.id)) return [70, 'ruas que se cruzam'];
@@ -112,8 +119,16 @@ const pontos = (a, b) => {
   return r;
 };
 // Prepara um pedido do banco: rua oficial, setor e folga no prazo
+// Avenidas que atravessam vários bairros: o trecho (setor) sai do bairro que o cliente informou.
+const LONGAS = new Set(['diamantino-cruz-ferreira-mourao', 'doutor-roberto-de-almeida-vinhas-marginal', 'presidente-kennedy', 'presidente-castelo-branco-orla']);
+const TRECHO = [[/NOVA MIRIM|ALOHA/, 'nova-mirim'], [/CURVA/, 'esmeralda'], [/ESMERALDA/, 'esmeralda'], [/RIBEIROPOLIS|JAPURA/, 'intermediaria'], [/SAMAMBAIA/, 'samambaia'], [/AMERICAS/, 'parque-das-americas'], [/MELVI/, 'melvi'], [/IMPERADOR/, 'imperador'], [/PRINCESA/, 'jardim-princesa'], [/\bREAL\b/, 'jardim-real'], [/CAICARA/, 'caicara'], [/MARACANA/, 'maracana'], [/MIRIM/, 'mirim'], [/OCIAN/, 'ocian'], [/TUPIRY|TUPIRI|CAIEIRAS/, 'tupiry'], [/\bTUPI\b/, 'tupi'], [/QUIETUDE/, 'quietude'], [/ANHANGUERA/, 'anhanguera']];
+const trechoDe = bairro => { const b = fold(bairro); for (const [re, s] of TRECHO) if (re.test(b)) return s; return null; };
 window.prepararPedido = p => {
   const ruaRef = ruaDe(p.rua, p.bairro);
+  if (ruaRef && LONGAS.has(ruaRef.id)) {
+    const t = trechoDe(p.bairro), prazo = new Date(p.criado).getTime() + (p.prazo_max || 59) * 60000;
+    return { ...p, ruaRef, longa: true, trechoIncerto: !t, setor: t || ruaRef.s, prazo, folga: Math.round((prazo - Date.now() - 15 * 60000) / 60000) };
+  }
   const prazo = new Date(p.criado).getTime() + (p.prazo_max || 59) * 60000;
   return { ...p, ruaRef, setor: ruaRef ? ruaRef.s : null, prazo, folga: Math.round((prazo - Date.now() - 15 * 60000) / 60000) };
 };
