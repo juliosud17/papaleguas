@@ -40,6 +40,7 @@
 
   const cardPed = (p, comSel) => {
     const tags = [];
+    if (p.status_anota === 0) tags.push('<span class="tag st-fila" title="no Anota ainda aparece como em análise">em análise no Anota</span>');
     if (p.geo_origem === 'memoria') tags.push('<span class="tag st-pronta" title="local aprendido nas entregas">📍 no mapa</span>');
     if (!p.ruaRef) tags.push('<span class="tag erro">rua não reconhecida</span>');
     else if (p.longa && p.trechoIncerto) tags.push('<span class="tag erro">avenida longa: confira o bairro</span>');
@@ -65,7 +66,8 @@
   function render() {
     $('#rel').textContent = hm(Date.now());
     const emSaida = new Set(D.saidas.flatMap(s => s.pedidos));
-    const fila = D.pedidos.filter(p => p.modo === 'delivery' && (p.status_anota === 1 || p.status_anota === 2) && !emSaida.has(p.id));
+    // Entra também quem ainda está "em análise" no Anota (0): se a aba do Anota não atualizar o status, a expedição não trava.
+    const fila = D.pedidos.filter(p => p.modo === 'delivery' && [0, 1, 2].includes(p.status_anota) && !emSaida.has(p.id));
     for (const id of [...SEL]) if (!fila.some(p => p.id === id)) SEL.delete(id);
     const { sug, esp } = sugerirSaidas(fila); SUG = sug; ESP = esp;
     const coz = D.saidas.filter(s => ['fila', 'montando', 'forno'].includes(s.status));
