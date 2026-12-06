@@ -34,6 +34,7 @@ window.aoVivo = (nome, tabelas, recarregar) => {
 
 // ---------- Base de ruas, setores e regras de agrupamento ----------
 const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+window.fold = fold;
 const TIPOS = /^\s*(RUA|R|AVENIDA|AV|TRAVESSA|TV|ALAMEDA|AL|PRACA|PCA|ESTRADA|VIELA|BECO)\s+/;
 const TITLES = /\b(DOUTORA?|DR|DRA|PROFESSORA?|PROFA?|PADRE|CORRETOR|COMENDADOR|HUMORISTA|JORNALISTA|CANTOR|BRIGADEIRO|BRIG|BRG|PRESIDENTE|FREI|FREIO|VISCONDE|BARAO|MARQUES|DONA|DOM|DEPUTADO|VEREADOR|PREFEITO|CAPITAO|COMANDANTE|SARGENTO|ENGENHEIRO|ENG|MINISTRO|MAESTRO|SAO|SANTA|SANTO)\b/g;
 const chave = s => {
