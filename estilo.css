@@ -127,3 +127,7 @@ body.dividida button.grande{min-height:56px;font-size:17px}
 .chaves label{display:flex;align-items:center;gap:6px;color:#fff;font-size:14px;font-weight:500;background:rgba(255,255,255,.14);border-radius:999px;padding:4px 12px}
 .chaves input{width:18px;height:18px;min-height:auto;accent-color:#fff}
 .chaves small{opacity:.8}
+
+.boys{display:flex;flex-wrap:wrap;gap:6px}
+.boys button{min-height:46px;font-weight:600;background:var(--rota-s);border-color:#bcd0f5;color:#1e3a8a}
+.boys small{font-weight:400;opacity:.75}

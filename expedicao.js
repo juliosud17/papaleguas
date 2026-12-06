@@ -2,6 +2,11 @@
   await exigirLogin(); await carregarRuas();
   let D = { pedidos: [], saidas: [], esteiras: [], fila: [], func: [], entregas: [], loja: {} }, SUG = [], ESP = [], ocupado = false, pendente = false;
   const SEL = new Set(); // pedidos marcados para mandar juntos
+  // Modo sem fila: os motoboys não usam o app; a expedição toca no nome de quem pegou a saída e ela já sai.
+  let SEMFILA = false; try { SEMFILA = localStorage.getItem('semFila') === '1'; } catch (e) {}
+  const BAIRROS = ['Melvi', 'Imperador', 'Samambaia', 'Parque das Américas', 'Esmeralda', 'Curva do S', 'Ribeirópolis', 'Jardim Princesa', 'Jardim Real', 'Caiçara', 'Maracanã', 'Mirim', 'Nova Mirim', 'Aloha', 'Ocian', 'Vila Tupi', 'Tupiry', 'Quietude', 'Anhanguera', 'Outro'];
+  const motoboys = () => D.func.filter(f => f.papel === 'motoboy' && f.ativo).sort((a, b) => a.nome.localeCompare(b.nome));
+  const ocupado_ = id => D.saidas.filter(s => s.motoboy_id === id && s.status === 'em_rota').length;
   // Chaves do piloto automático: ficam no banco e valem para todos os aparelhos.
   const CHAVES = { autoMandar: 'auto_mandar', autoMoto: 'auto_motoboy', qrOn: 'chegada_qr' };
   for (const [el, col] of Object.entries(CHAVES)) $('#' + el).onchange = async e => { await sb.from('loja').update({ [col]: e.target.checked }).eq('id', 1); carregar(); };
@@ -83,11 +88,19 @@
     $('#fila').innerHTML = (D.fila.map((f, i) => `<div class="card"><div class="h"><span>${i + 1}º · ${esc(nomeF(f.motoboy_id))}</span><span class="mut">chegou ${hm(f.chegou_em)} <button data-tirafila="${f.motoboy_id}">Tirar</button></span></div></div>`).join('') || '<div class="vazio">Nenhum motoboy na pizzaria.</div>')
       + (foraFila.length ? `<div class="row"><select id="chegouSel">${foraFila.map(f => `<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select><button id="chegou">Chegou (pôr na fila)</button></div>` : '');
 
-    $('#prontas').innerHTML = prontas.map(s => `<div class="card s-pronta"><div class="h"><span>${s.pedidos.length} entrega${s.pedidos.length > 1 ? 's' : ''}</span><span class="mut">pronta há ${minDesde(s.ts_pronta)} min</span></div>${s.pedidos.map(id => linhaSaida(s, id, abertas)).join('')}${s.motoboy_id
+    const botoesBoys = s => `<div class="boys">${motoboys().map(f => `<button data-sairmb="${s.id}|${f.id}">${esc(f.nome)}${ocupado_(f.id) ? ' <small>(na rua)</small>' : ''}</button>`).join('') || '<span class="erro">Cadastre motoboys em Equipe</span>'}</div>`;
+    $('#prontas').innerHTML = prontas.map(s => `<div class="card s-pronta"><div class="h"><span>${s.pedidos.length} entrega${s.pedidos.length > 1 ? 's' : ''}${s.motivo && /voltou|por fora/.test(s.motivo) ? ` <span class="tag alerta">${esc(s.motivo)}</span>` : ''}</span><span class="mut">pronta há ${minDesde(s.ts_pronta)} min</span></div>${s.pedidos.map(id => linhaSaida(s, id, abertas)).join('')}${s.motoboy_id
       ? `<div><b>Com ${esc(nomeF(s.motoboy_id))}</b>, aguardando sair</div><div class="row"><button class="ok" data-saiu="${s.id}">Saiu</button><select data-trocamb="${s.id}"><option value="">Trocar motoboy…</option>${opcoesMotoboy(null)}</select><button data-soltar="${s.id}">Desfazer</button></div>`
+      : SEMFILA ? `<div class="mut">Quem pegou? Toque no nome (já marca como saiu):</div>${botoesBoys(s)}`
       : (D.func.some(f => f.papel === 'motoboy' && f.ativo) ? `<div class="row"><select id="mb-${s.id}">${opcoesMotoboy(D.fila[0] && D.fila[0].motoboy_id)}</select><button class="ok" data-atribuir="${s.id}">Entregar</button></div>` : '<div class="erro">Cadastre motoboys em Equipe</div>')}</div>`).join('') || '<div class="vazio">Nenhuma pronta.</div>';
 
-    $('#rota').innerHTML = rota.map(s => { const feitas = D.entregas.filter(e => e.saida_id === s.id).length; return `<div class="card s-em_rota"><div class="h"><span>${esc(nomeF(s.motoboy_id))}</span><span class="mut">saiu há ${minDesde(s.ts_saiu)} min</span></div><div>${s.pedidos.map(id => '#' + esc((ped(id) || {}).num || '?')).join(' + ')} · ${feitas}/${s.pedidos.length} entregues</div><div class="row"><button class="ok" data-voltou="${s.id}">Voltou (entra na fila)</button><select data-trocamb="${s.id}"><option value="">Trocar motoboy…</option>${opcoesMotoboy(null)}</select></div></div>`; }).join('') || '<div class="vazio">Ninguém na rua.</div>';
+    $('#rota').innerHTML = rota.map(s => { const dev = s.devolvidos || []; const feitas = D.entregas.filter(e => e.saida_id === s.id).length; return `<div class="card s-em_rota"><div class="h"><span>🛵 ${esc(nomeF(s.motoboy_id))}</span><span class="mut">saiu há ${minDesde(s.ts_saiu)} min</span></div>${s.pedidos.map(id => { const p = ped(id) || { num: '?' }; const voltou = dev.includes(id); return `<div class="l1 mini"><span>#${esc(p.num)} · ${esc(p.ruaRef ? p.ruaRef.n : (p.rua || p.bairro || ''))}${voltou ? ' <span class="tag erro">voltou sem entregar</span>' : ''}</span>${voltou ? '' : `<button class="mini-b" data-devolver="${s.id}|${esc(id)}">Voltou sem entregar</button>`}</div>`; }).join('')}<div class="mut">${feitas}/${s.pedidos.length - dev.length} marcadas como entregues no app</div><div class="row"><button class="ok" data-voltou="${s.id}">${SEMFILA ? 'Voltou' : 'Voltou (entra na fila)'}</button><select data-trocamb="${s.id}"><option value="">Trocar motoboy…</option>${opcoesMotoboy(null)}</select></div></div>`; }).join('') || '<div class="vazio">Ninguém na rua.</div>';
+
+    // Saída por fora (iFood que não está no Anota): só o bairro, e o motoboy se já souber.
+    if (!$('#foraBairro').options.length) $('#foraBairro').innerHTML = '<option value="">Bairro…</option>' + BAIRROS.map(b => `<option>${esc(b)}</option>`).join('');
+    const mbAtual = $('#foraMb').value;
+    $('#foraMb').innerHTML = '<option value="">Motoboy (depois)</option>' + motoboys().map(f => `<option value="${f.id}"${f.id === mbAtual ? ' selected' : ''}>${esc(f.nome)}</option>`).join('');
+    $('#semFila').checked = SEMFILA;
 
     renderTaxas();
   }
@@ -101,7 +114,7 @@
       if (!s.motoboy_id || !['em_rota', 'concluida'].includes(s.status) || !s.ts_saiu || new Date(s.ts_saiu).getTime() < ini) continue;
       for (const id of s.pedidos) {
         const p = ped(id); if (!p) continue;
-        const t = taxaDe(p);
+        const t = taxaDe(p); if (p.por_fora) t.certo = true;
         const m = por.get(s.motoboy_id) || { n: 0, total: 0, itens: [] };
         m.n++; m.total += t.v; m.itens.push({ num: p.num, local: nomeSetor(p.setor) !== 'sem setor' ? nomeSetor(p.setor) : (p.bairro || '?'), v: t.v, certo: t.certo });
         por.set(s.motoboy_id, m);
@@ -185,6 +198,7 @@
   document.addEventListener('change', async e => {
     const el = e.target;
     try {
+      if (el.id === 'semFila') { SEMFILA = el.checked; try { localStorage.setItem('semFila', SEMFILA ? '1' : '0'); } catch (err) {} render(); return; }
       if (el.dataset.sel) { el.checked ? SEL.add(el.dataset.sel) : SEL.delete(el.dataset.sel); render(); return; }
       if (el.dataset.mover && el.value) { const [sid, pid] = el.dataset.mover.split('|'); await mover(sid, pid, el.value); }
       else if (el.dataset.trocaest) await sb.from('saidas').update({ esteira_id: +el.value }).eq('id', el.dataset.trocaest).eq('status', 'fila');
@@ -205,7 +219,24 @@
       else if (b.dataset.tirar) { const [sid, pid] = b.dataset.tirar.split('|'); await tirar(sid, pid); }
       else if (b.dataset.saiu) await sb.from('saidas').update({ status: 'em_rota', ts_saiu: new Date().toISOString() }).eq('id', b.dataset.saiu).eq('status', 'pronta');
       else if (b.dataset.soltar) { const s = D.saidas.find(x => x.id === b.dataset.soltar); await sb.from('saidas').update({ motoboy_id: null, ts_atribuida: null }).eq('id', b.dataset.soltar).eq('status', 'pronta'); if (s) await porNaFila(s.motoboy_id); }
-      else if (b.dataset.voltou) { const s = D.saidas.find(x => x.id === b.dataset.voltou); await sb.from('saidas').update({ status: 'concluida', ts_voltou: new Date().toISOString() }).eq('id', b.dataset.voltou).eq('status', 'em_rota'); if (s) await porNaFila(s.motoboy_id); }
+      else if (b.dataset.voltou) { const s = D.saidas.find(x => x.id === b.dataset.voltou); await sb.from('saidas').update({ status: 'concluida', ts_voltou: new Date().toISOString() }).eq('id', b.dataset.voltou).eq('status', 'em_rota'); if (s && !SEMFILA) await porNaFila(s.motoboy_id); }
+      else if (b.dataset.sairmb) { const [sid, m] = b.dataset.sairmb.split('|'); const agora = new Date().toISOString(); await sb.from('saidas').update({ motoboy_id: m, ts_atribuida: agora, status: 'em_rota', ts_saiu: agora }).eq('id', sid).eq('status', 'pronta').is('motoboy_id', null); await sb.from('fila_motoboys').delete().eq('motoboy_id', m); }
+      else if (b.dataset.devolver) {
+        const [sid, pid] = b.dataset.devolver.split('|'); const s = D.saidas.find(x => x.id === sid); if (!s) return;
+        await sb.from('saidas').update({ devolvidos: [...new Set([...(s.devolvidos || []), pid])] }).eq('id', sid);
+        // Volta para "Prontas" para sair de novo com outro motoboy (não passa pela cozinha).
+        await sb.from('saidas').insert({ pedidos: [pid], setores: [(ped(pid) || {}).setor || ''], motivo: 'voltou sem entregar', esteira_id: s.esteira_id, status: 'pronta', ts_pronta: new Date().toISOString() });
+      }
+      else if (b.id === 'foraSair') {
+        const bairro = $('#foraBairro').value; if (!bairro) { alertar('Escolha o bairro da saída por fora.'); b.disabled = false; return; }
+        const agora = new Date().toISOString(), id = 'fora-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
+        const num = $('#foraNum').value.trim() || 'fora ' + hm(Date.now());
+        const { error } = await sb.from('pedidos').insert({ id, num, criado: agora, status_anota: 2, modo: 'delivery', rua: $('#foraRua').value.trim(), numero: '', bairro, por_fora: true, prazo_max: 59 });
+        if (error) { alertar('Não salvou: ' + error.message); b.disabled = false; return; }
+        const m = $('#foraMb').value || null;
+        await sb.from('saidas').insert({ pedidos: [id], setores: [trechoDe(bairro) || ''], motivo: 'por fora', status: m ? 'em_rota' : 'pronta', ts_pronta: agora, motoboy_id: m, ts_atribuida: m ? agora : null, ts_saiu: m ? agora : null });
+        $('#foraNum').value = ''; $('#foraRua').value = ''; $('#foraBairro').value = '';
+      }
       else if (b.dataset.tirafila) await sb.from('fila_motoboys').delete().eq('motoboy_id', b.dataset.tirafila);
       else if (b.id === 'chegou') await porNaFila($('#chegouSel').value);
       else if (b.id === 'copiarTaxas') { try { await navigator.clipboard.writeText(TXT); b.textContent = 'Copiado!'; } catch (err) { alertar('Não consegui copiar.'); } b.disabled = false; return; }

@@ -35,7 +35,7 @@
     ]);
     if (p.error) { $('#resumo').textContent = 'Erro: ' + p.error.message; return; }
     const S = s.data || [], E = new Set((en.data || []).map(x => x.pedido_id)), F = f.data || [], L0 = lj.data || {};
-    const saidaDe = new Map(); for (const x of S) for (const id of x.pedidos) saidaDe.set(id, x);
+    const saidaDe = new Map(); for (const x of S) for (const id of x.pedidos) if (!(x.devolvidos || []).includes(id)) saidaDe.set(id, x);
     const lista = (p.data || []).filter(x => x.modo !== 'take').map(x => {
       const sd = saidaDe.get(x.id); let et;
       if (E.has(x.id) || (sd && sd.status === 'concluida')) et = 'entregue';

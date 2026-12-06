@@ -20,14 +20,14 @@
     const desde = new Date(Date.now() - 16 * 3600e3).toISOString();
     const [p, s, en, f] = await Promise.all([
       sb.from('pedidos').select('id,num,criado,status_anota,modo,rua,numero,bairro,referencia,pizzas,pagamento,pago,total,prazo_max').gte('criado', desde).order('criado', { ascending: false }),
-      sb.from('saidas').select('id,pedidos,status,motoboy_id,ts_saiu,ts_pronta,ts_voltou').gte('criada', desde),
+      sb.from('saidas').select('id,pedidos,devolvidos,status,motoboy_id,ts_saiu,ts_pronta,ts_voltou').gte('criada', desde),
       sb.from('entregas').select('pedido_id,ts_entregue').gte('ts_entregue', desde),
       sb.from('funcionarios').select(FUNC_COLS)
     ]);
     if (p.error) { $('#aviso').textContent = 'Erro ao ler o banco: ' + p.error.message; return; }
     $('#aviso').textContent = '';
     const F = f.data || [], ENT = new Map((en.data || []).map(x => [x.pedido_id, x.ts_entregue]));
-    const saidaDe = new Map(); for (const x of (s.data || [])) if (x.status !== 'cancelada') for (const id of x.pedidos) saidaDe.set(id, x);
+    const saidaDe = new Map(); for (const x of (s.data || [])) if (x.status !== 'cancelada') for (const id of x.pedidos) if (!(x.devolvidos || []).includes(id)) saidaDe.set(id, x);
     LISTA = (p.data || []).map(x => {
       const sd = saidaDe.get(x.id), st = x.status_anota; let et;
       // Anota: 0 em análise · 1 em produção · 2 pronto · 3 finalizado · outros (4, 5, negativos) = cancelado/recusado

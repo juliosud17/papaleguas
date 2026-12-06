@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Expedição · Papaleguas</title>
-<link rel="stylesheet" href="estilo.css?v=202612061834"></head>
+<link rel="stylesheet" href="estilo.css?v=202612061909"></head>
 <body>
 <header class="top"><h1>Expedição</h1><span class="rel" id="rel">--:--</span>
 <div class="st"><span><b id="k-fila">0</b> aguardando saída</span><span><b id="k-coz">0</b> na cozinha</span><span><b id="k-pr">0</b> prontas</span><span><b id="k-mb">0</b> motoboys na fila</span><span><b id="k-rota">0</b> na rua</span></div>
@@ -13,11 +13,12 @@
 <h2>Aguardando par</h2><div id="esp" class="list"></div></section>
 <section><h2>Esteiras</h2><div id="est" class="list"></div></section>
 <section><h2>Motoboys na fila</h2><div id="fila" class="list"></div>
-<h2>Prontas</h2><div id="prontas" class="list"></div>
+<h2>Prontas</h2><label class="row mut" style="display:flex;font-weight:400"><input type="checkbox" id="semFila" style="width:20px;height:20px;min-height:auto"> Sem fila: eu escolho o motoboy tocando no nome (eles não usam o app)</label><div id="prontas" class="list"></div>
+<h2>Saída por fora (iFood etc.)</h2><div class="card"><div class="row"><select id="foraBairro"></select><input id="foraRua" placeholder="Rua (opcional)" style="flex:1;min-width:140px"><input id="foraNum" placeholder="Nº do pedido (opcional)" style="width:170px"></div><div class="row"><select id="foraMb"></select><button class="ok" id="foraSair">Lançar saída</button></div><div class="mut">Com motoboy escolhido, já sai como "na rua". Sem motoboy, vai para Prontas. Conta na taxa pelo bairro.</div></div>
 <h2>Na rua</h2><div id="rota" class="list"></div>
 <h2>Taxas dos motoboys (turno)</h2><div id="taxas" class="list"></div></section>
 </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612061834"></script><script src="comum.js?v=202612061834"></script><script src="expedicao.js?v=202612061834"></script>
+<script src="config.js?v=202612061909"></script><script src="comum.js?v=202612061909"></script><script src="expedicao.js?v=202612061909"></script>
 </body></html>
