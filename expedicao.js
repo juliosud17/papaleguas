@@ -32,6 +32,12 @@
     D = { pedidos: (p.data || []).map(prepararPedido), saidas: s.data || [], esteiras: e.data || [], fila: f.data || [], func: fu.data || [], entregas: en.data || [], loja: lj.data || {} };
     for (const [el, col] of Object.entries(CHAVES)) $('#' + el).checked = !!D.loja[col];
     $('#aviso').textContent = D.pedidos.length ? '' : 'Nenhum pedido chegou ainda. Confira se o Chrome com a extensão e o painel do Anota AI estão abertos.';
+    // Número pulado: se chegou o #46 há mais de 2 min e o #45 não, avisa (pode ter ficado fora do sistema).
+    const hoje = D.pedidos.filter(p => !p.por_fora && /^\d+$/.test(String(p.num)) && new Date(p.criado) >= inicioTurno());
+    const nums = new Map(hoje.map(p => [+p.num, p])), pulados = [];
+    let ign = []; try { ign = JSON.parse(localStorage.getItem('pulados_ok') || '[]'); } catch (e) {}
+    if (nums.size) { const max = Math.max(...nums.keys()); for (let n = Math.max(1, Math.min(...nums.keys())); n < max; n++) { if (nums.has(n) || ign.includes(inicioTurno().toISOString().slice(0, 10) + ':' + n)) continue; let prox = n + 1; while (!nums.has(prox) && prox <= max) prox++; const p = nums.get(prox); if (p && Date.now() - new Date(p.visto || p.criado).getTime() > 120000) pulados.push(n); } }
+    $('#pulados').innerHTML = pulados.length ? `<div class="card s-forno" style="background:#fff7e0"><div class="h"><span>⚠ Não chegaram ao sistema: ${pulados.map(n => '<b>#' + n + '</b>').join(', ')}</span></div><div class="mut">Confira no Anota. Se for delivery, lance em "Saída por fora". Se foi cancelado, retirada ou iFood, toque em OK.</div><div class="row">${pulados.map(n => `<button class="mini-b" data-puladook="${n}">#${n} OK</button>`).join('')}</div></div>` : '';
     // Não redesenha enquanto alguém escolhe numa lista (senão a lista fecha na mão).
     if (document.activeElement && document.activeElement.tagName === 'SELECT') { pendente = true; return; }
     render(); piloto();
@@ -239,6 +245,7 @@
         await sb.from('saidas').insert({ pedidos: [id], setores: [trechoDe(bairro) || ''], motivo: 'por fora', status: m ? 'em_rota' : 'pronta', ts_pronta: agora, motoboy_id: m, ts_atribuida: m ? agora : null, ts_saiu: m ? agora : null });
         $('#foraNum').value = ''; $('#foraRua').value = ''; $('#foraBairro').value = '';
       }
+      else if (b.dataset.puladook) { let ign = []; try { ign = JSON.parse(localStorage.getItem('pulados_ok') || '[]'); } catch (e) {} ign.push(inicioTurno().toISOString().slice(0, 10) + ':' + b.dataset.puladook); try { localStorage.setItem('pulados_ok', JSON.stringify(ign.slice(-300))); } catch (e) {} }
       else if (b.dataset.tirafila) await sb.from('fila_motoboys').delete().eq('motoboy_id', b.dataset.tirafila);
       else if (b.id === 'chegou') await porNaFila($('#chegouSel').value);
       else if (b.id === 'copiarTaxas') { try { await navigator.clipboard.writeText(TXT); b.textContent = 'Copiado!'; } catch (err) { alertar('Não consegui copiar.'); } b.disabled = false; return; }
