@@ -8,9 +8,10 @@
     rua: ['Saiu · na rua', '#2463c9', '#e5eefc', '#1e3a8a'],
     entregue: ['Entregue', '#78716c', '#f1efec', '#44403c'],
     cancelado: ['Cancelado', '#d92d20', '#fdecea', '#9b1c14'],
-    retirada: ['Retirada no balcão', '#0f9f8f', '#dff5f2', '#115e59']
+    retirada: ['Retirada no balcão', '#0f9f8f', '#dff5f2', '#115e59'],
+    faltou: ['Não chegou ao sistema', '#a8a29e', '#f5f5f4', '#57534e']
   };
-  const ORDEM = ['todos', 'chegou', 'producao', 'pronto', 'rua', 'entregue', 'cancelado', 'retirada'];
+  const ORDEM = ['todos', 'faltou', 'chegou', 'producao', 'pronto', 'rua', 'entregue', 'cancelado', 'retirada'];
   let ABA = 'todos', LISTA = [];
   let CONF = new Set(); try { CONF = new Set(JSON.parse(localStorage.getItem('conferidos') || '[]')); } catch (e) {}
   const salvarConf = () => { try { localStorage.setItem('conferidos', JSON.stringify([...CONF].slice(-800))); } catch (e) {} };
@@ -19,7 +20,7 @@
   async function carregar() {
     const desde = new Date(Date.now() - 16 * 3600e3).toISOString();
     const [p, s, en, f] = await Promise.all([
-      sb.from('pedidos').select('id,num,criado,status_anota,modo,rua,numero,bairro,referencia,pizzas,pagamento,pago,total,prazo_max').gte('criado', desde).order('criado', { ascending: false }),
+      sb.from('pedidos').select('id,num,criado,visto,status_anota,modo,rua,numero,bairro,referencia,pizzas,pagamento,pago,total,prazo_max,por_fora').gte('criado', desde).order('criado', { ascending: false }),
       sb.from('saidas').select('id,pedidos,devolvidos,status,motoboy_id,ts_saiu,ts_pronta,ts_voltou').gte('criada', desde),
       sb.from('entregas').select('pedido_id,ts_entregue').gte('ts_entregue', desde),
       sb.from('funcionarios').select(FUNC_COLS)
@@ -43,6 +44,21 @@
       const prazo = new Date(x.criado).getTime() + (x.prazo_max || 59) * 60000;
       return { ...x, et, boy: sd && sd.motoboy_id ? nomeF(F, sd.motoboy_id) : '', saiu: sd && sd.ts_saiu, entregue: ENT.get(x.id) || (sd && sd.ts_voltou), atraso: Math.round((Date.now() - prazo) / 60000) };
     });
+    // Números pulados: se o #46 já chegou há mais de 2 min e o #45 não, mostra o #45 como "não chegou"
+    // (pode ser cancelamento, iFood, pedido lançado à mão ou falha no envio).
+    const ini = (() => { const d = new Date(); if (d.getHours() < 6) d.setDate(d.getDate() - 1); d.setHours(6, 0, 0, 0); return d; })();
+    const nums = new Map(LISTA.filter(x => !x.por_fora && /^\d+$/.test(String(x.num)) && new Date(x.criado) >= ini).map(x => [+x.num, x]));
+    if (nums.size) {
+      const max = Math.max(...nums.keys());
+      for (let n = Math.max(1, Math.min(...nums.keys())); n < max; n++) {
+        if (nums.has(n)) continue;
+        let prox = n + 1; while (!nums.has(prox) && prox <= max) prox++;
+        const depois = nums.get(prox); if (!depois || Date.now() - new Date(depois.visto || depois.criado).getTime() < 120000) continue;
+        const antes = [...nums.keys()].filter(k => k < n).sort((a, b) => b - a)[0];
+        LISTA.push({ id: 'faltou-' + n, num: String(n), et: 'faltou', faltou: true, criado: (nums.get(antes) || depois).criado, entre: [antes, prox] });
+      }
+      LISTA.sort((a, b) => +b.num - +a.num);
+    }
     render();
   }
 
@@ -55,6 +71,12 @@
       && (!b || fold(`${x.num} ${x.rua} ${x.bairro} ${x.boy}`).includes(b)));
     $('#grade').innerHTML = ver.map(x => {
       const [nome, c, cs, ct] = ET[x.et];
+      if (x.faltou) return `<div class="q falta${CONF.has(x.id) ? ' ok' : ''}" style="--c:${c};--cs:${cs};--ct:${ct}">
+        <div class="n"><b>#${esc(x.num)}</b><span class="tm">entre #${x.entre[0] || '?'} e #${x.entre[1]}</span></div>
+        <span class="et">${nome}</span>
+        <div class="end mut">Cancelado no Anota, iFood, pedido lançado à mão ou falha no envio. Confira no Anota.</div>
+        <button class="conf" data-conf="${esc(x.id)}">${CONF.has(x.id) ? '✓ conferido' : 'conferir'}</button>
+      </div>`;
       const atrasado = !['entregue', 'cancelado'].includes(x.et) && x.atraso > 0;
       return `<div class="q${CONF.has(x.id) ? ' ok' : ''}" style="--c:${c};--cs:${cs};--ct:${ct}">
         <div class="n"><b>#${esc(x.num)}</b><span class="tm">${hm(x.criado)}</span></div>
