@@ -131,3 +131,5 @@ body.dividida button.grande{min-height:56px;font-size:17px}
 .boys{display:flex;flex-wrap:wrap;gap:6px}
 .boys button{min-height:46px;font-weight:600;background:var(--rota-s);border-color:#bcd0f5;color:#1e3a8a}
 .boys small{font-weight:400;opacity:.75}
+
+button.perigo{background:var(--urg);border-color:var(--urg);color:#fff}

@@ -85,6 +85,7 @@
         ${x.boy ? `<div class="boy">🛵 ${esc(x.boy)}</div>` : ''}
         <div class="tm">${x.saiu ? 'saiu ' + hm(x.saiu) : ''}${x.saiu && x.entregue ? ' · ' : ''}${x.entregue ? 'entregue ' + hm(x.entregue) : ''}</div>
         ${atrasado ? `<div class="atraso">atrasado ${x.atraso} min</div>` : ''}
+        ${x.por_fora ? `<div class="row"><span class="tag alerta">lançado por fora</span><button class="mini-b" data-excluir="${esc(x.id)}">Excluir</button></div>` : ''}
         <button class="conf" data-conf="${esc(x.id)}">${CONF.has(x.id) ? '✓ conferido' : 'conferir'}</button>
       </div>`;
     }).join('') || '<div class="vazio">Nenhum pedido aqui.</div>';
@@ -93,6 +94,7 @@
   document.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.aba) { ABA = t.dataset.aba; render(); }
+    if (t.dataset.excluir) { if (!doisToques(t)) return; t.disabled = true; excluirPorFora(t.dataset.excluir).then(err => { $('#aviso').textContent = err ? 'Não excluiu: ' + err : ''; carregar(); }); return; }
     if (t.dataset.conf) { const id = t.dataset.conf; CONF.has(id) ? CONF.delete(id) : CONF.add(id); salvarConf(); render(); }
   });
   $('#busca').oninput = render; $('#esconder').onchange = render;

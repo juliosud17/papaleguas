@@ -207,3 +207,22 @@ window.taxaDe = p => {
   const b = fold(p.bairro); for (const [re, v] of TAXA_POR_BAIRRO) if (re.test(b)) return { v, certo: false };
   return { v: TAXA_PADRAO, certo: false };
 };
+
+// Apaga uma saída "por fora" lançada errado: tira o pedido das saídas (cancela a saída que ficar vazia) e apaga o pedido.
+window.excluirPorFora = async id => {
+  if (!String(id).startsWith('fora-')) return 'só dá para excluir pedido lançado por fora';
+  const { data: ss } = await sb.from('saidas').select('id,pedidos').contains('pedidos', [id]);
+  for (const s of (ss || [])) {
+    const resto = s.pedidos.filter(x => x !== id);
+    await sb.from('saidas').update(resto.length ? { pedidos: resto } : { pedidos: resto, status: 'cancelada' }).eq('id', s.id);
+  }
+  const { error } = await sb.from('pedidos').delete().eq('id', id).eq('por_fora', true);
+  return error ? error.message : '';
+};
+// Botão que pede um segundo toque para confirmar (sem janela de alerta).
+window.doisToques = (b, texto = 'Toque de novo para excluir') => {
+  if (b.dataset.armado) return true;
+  b.dataset.armado = '1'; const antes = b.textContent; b.textContent = texto; b.classList.add('perigo');
+  setTimeout(() => { if (b.isConnected) { delete b.dataset.armado; b.textContent = antes; b.classList.remove('perigo'); } }, 4000);
+  return false;
+};
