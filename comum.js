@@ -37,8 +37,28 @@ const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpp
 window.fold = fold;
 const TIPOS = /^\s*(RUA|R|AVENIDA|AV|TRAVESSA|TV|ALAMEDA|AL|PRACA|PCA|ESTRADA|VIELA|BECO)\s+/;
 const TITLES = /\b(DOUTORA?|DR|DRA|PROFESSORA?|PROFA?|PADRE|CORRETOR|COMENDADOR|HUMORISTA|JORNALISTA|CANTOR|BRIGADEIRO|BRIG|BRG|PRESIDENTE|FREI|FREIO|VISCONDE|BARAO|MARQUES|DONA|DOM|DEPUTADO|VEREADOR|PREFEITO|CAPITAO|COMANDANTE|SARGENTO|ENGENHEIRO|ENG|MINISTRO|MAESTRO|SAO|SANTA|SANTO)\b/g;
+// Números por extenso viram algarismos ("Trinta e Um de Março" = "31 de Março"; "08" = "8"; "XV" = "15").
+const UNID = { UM: 1, UMA: 1, DOIS: 2, DUAS: 2, TRES: 3, QUATRO: 4, CINCO: 5, SEIS: 6, SETE: 7, OITO: 8, NOVE: 9 };
+const NUMS = { ...UNID, DEZ: 10, ONZE: 11, DOZE: 12, TREZE: 13, QUATORZE: 14, CATORZE: 14, QUINZE: 15, DEZESSEIS: 16, DEZESEIS: 16, DEZESSETE: 17, DEZESETE: 17, DEZOITO: 18, DEZENOVE: 19, VINTE: 20, TRINTA: 30 };
+const numerais = t => {
+  const w = t.split(/\s+/).filter(Boolean), out = [];
+  for (let i = 0; i < w.length; i++) {
+    let x = w[i];
+    if (/^\d+[OA]?$/.test(x)) { out.push(String(parseInt(x, 10))); continue; }      // 08 -> 8, 1O (1º) -> 1
+    if ((x === 'PRIMEIRO' || x === 'XV') && w[i + 1] === 'DE') { out.push(x === 'XV' ? '15' : '1'); continue; }
+    if (x in NUMS) {
+      let v = NUMS[x];
+      if ((x === 'VINTE' || x === 'TRINTA') && w[i + 1] === 'E' && w[i + 2] in UNID) { v += UNID[w[i + 2]]; i += 2; }
+      out.push(String(v)); continue;
+    }
+    out.push(x);
+  }
+  return out.join(' ');
+};
 const chave = s => {
-  s = fold(s).replace(/\(.*?\)/g, ' ').replace(/[.,;:'"-]/g, ' ').replace(/\s+\d.*$/, '');
+  // Corta o que vem depois da vírgula (número da casa) e um número solto no fim; mantém "31 de Março", "Rua 1 do loteamento".
+  s = fold(String(s || '').split(',')[0]).replace(/\(.*?\)/g, ' ').replace(/º|ª/g, '').replace(/[.;:'"-]/g, ' ');
+  s = numerais(s).replace(/\s+(N|NO|NUMERO)?\s*\d+\s*$/, (m, _n, off) => (s.trim().split(/\s+/).length > 2 ? '' : m));
   s = s.replace(TIPOS, ' ').replace(TITLES, ' ').replace(/\b(DE|DA|DO|DOS|DAS|E|D)\b/g, ' ').replace(/[^A-Z0-9]/g, '');
   return s.replace(/Y/g, 'I').replace(/LL/g, 'L').replace(/TH/g, 'T').replace(/Z/g, 'S').replace(/PH/g, 'F');
 };
@@ -75,8 +95,9 @@ window.ruaDe = (texto, bairro) => {
   const cand = new Map(); // id -> distância
   const add = (key, d) => { for (const id of IDX.get(key) || []) if (!cand.has(id) || cand.get(id) > d) cand.set(id, d); };
   const tentar = (kk, extra) => {
-    if (!kk || kk.length < 4) return;
+    if (!kk) return;
     if (IDX.has(kk)) add(kk, extra);
+    if (kk.length < 4) return;
     const lim = Math.max(2, Math.floor(kk.length / 6));
     for (const c of KEYS) {
       if (kk.length >= 6 && c.length >= 6 && (c.includes(kk) || kk.includes(c))) add(c, extra + 1);
