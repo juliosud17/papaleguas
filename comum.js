@@ -55,13 +55,16 @@ const numerais = t => {
   }
   return out.join(' ');
 };
-const chave = s => {
+// Complemento escrito junto com a rua ("casa 2", "apto 31", "bloco B", "fundos") sai antes de comparar.
+const COMPL = /\s+(CASA|CS|APTO|APT|AP|APARTAMENTO|BLOCO|BL|LOTE|LT|QUADRA|QD|KITNET|KIT|SALA)\s*(\d+|[A-Z])\b.*$|\s+(FUNDOS|SOBRADO|TERREO)\b.*$/;
+const palavrasDe = s => {
   // Corta o que vem depois da vírgula (número da casa) e um número solto no fim; mantém "31 de Março", "Rua 1 do loteamento".
-  s = fold(String(s || '').split(',')[0]).replace(/\(.*?\)/g, ' ').replace(/º|ª/g, '').replace(/[.;:'"-]/g, ' ');
-  s = numerais(s).replace(/\s+(N|NO|NUMERO)?\s*\d+\s*$/, (m, _n, off) => (s.trim().split(/\s+/).length > 2 ? '' : m));
-  s = s.replace(TIPOS, ' ').replace(TITLES, ' ').replace(/\b(DE|DA|DO|DOS|DAS|E|D)\b/g, ' ').replace(/[^A-Z0-9]/g, '');
-  return s.replace(/Y/g, 'I').replace(/LL/g, 'L').replace(/TH/g, 'T').replace(/Z/g, 'S').replace(/PH/g, 'F');
+  s = fold(String(s || '').split(',')[0]).replace(/\(.*?\)/g, ' ').replace(/º|ª/g, '').replace(/[.;:'"-]/g, ' ').replace(COMPL, '');
+  s = numerais(s).replace(/\s+(N|NO|NUMERO)?\s*\d+\s*$/, m => (s.trim().split(/\s+/).length > 2 ? '' : m));
+  s = s.replace(TIPOS, ' ').replace(TITLES, ' ').replace(/\b(DE|DA|DO|DOS|DAS|E|D)\b/g, ' ').replace(/[^A-Z0-9 ]/g, '');
+  return s.split(/\s+/).filter(Boolean).map(w => w.replace(/Y/g, 'I').replace(/LL/g, 'L').replace(/TH/g, 'T').replace(/Z/g, 'S').replace(/PH/g, 'F'));
 };
+const chave = s => palavrasDe(s).join('');
 const lev = (a, b) => { const m = a.length, n = b.length; if (Math.abs(m - n) > 4) return 99; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; };
 window.SETOR_NOME = { 'esmeralda': 'Esmeralda', 'intermediaria': 'Intermediária', 'ribeiropolis-fundao': 'Ribeirópolis fundão', 'samambaia': 'Samambaia', 'parque-das-americas': 'Parque das Américas', 'melvi': 'Melvi', 'imperador': 'Imperador (Melvi)', 'jardim-princesa': 'Princesa', 'jardim-real': 'Real', 'caicara': 'Caiçara', 'maracana': 'Maracanã', 'mirim': 'Mirim', 'nova-mirim': 'Nova Mirim', 'aloha': 'Aloha', 'tupi': 'Tupi', 'quietude': 'Quietude', 'anhanguera': 'Anhanguera', 'tupiry': 'Tupiry', 'ocian': 'Ocian' };
 const par = (a, b) => [a, b].sort().join('|');
@@ -84,7 +87,8 @@ window.carregarRuas = async () => {
   for (const x of raw) {
     const r = { id: x[0], n: x[1], b: x[3], prox: new Set(x[7].map(i => raw[i][0])), cruz: new Set(x[8].map(i => raw[i][0])), s: x[9] };
     RUAS.set(r.id, r);
-    for (const nm of [x[1], ...(x[11] || [])]) { const k = chave(nm); if (!k) continue; const l = IDX.get(k) || []; if (!l.includes(r.id)) l.push(r.id); IDX.set(k, l); }
+    r.pal = [];
+    for (const nm of [x[1], ...(x[11] || [])]) { const pw = palavrasDe(nm), k = pw.join(''); if (!k) continue; r.pal.push(pw); const l = IDX.get(k) || []; if (!l.includes(r.id)) l.push(r.id); IDX.set(k, l); }
   }
   KEYS = [...IDX.keys()];
 };
@@ -108,6 +112,17 @@ window.ruaDe = (texto, bairro) => {
   // Sem a primeira palavra (ex.: "Freei Vicente Salvador" → "Vicente Salvador")
   const palavras = fold(texto).replace(TIPOS, ' ').trim().split(/\s+/);
   if (palavras.length > 2) tentar(chave(palavras.slice(1).join(' ')), 1);
+  // Último recurso: compara palavra por palavra ("Geziel Pereira da Silva" = "Geziael Pereira da Silva").
+  if (!cand.size) {
+    const pe = palavrasDe(texto).filter(w => w.length >= 3 || /\d/.test(w));
+    const parecida = (a, b) => a === b || (a.length >= 4 && b.length >= 4 && lev(a, b) <= (Math.min(a.length, b.length) >= 7 ? 2 : 1));
+    if (pe.length >= 2) for (const r of RUAS.values()) for (const pw of r.pal) {
+      const ps = pw.filter(w => w.length >= 3 || /\d/.test(w)); if (ps.length < 2) continue;
+      const bate = pe.filter(w => ps.some(v => parecida(w, v))).length;
+      const nota = bate / Math.max(pe.length, ps.length);
+      if (bate >= 2 && nota >= 0.66) { const d = 3 + Math.round((1 - nota) * 6); if (!cand.has(r.id) || cand.get(r.id) > d) cand.set(r.id, d); }
+    }
+  }
   if (!cand.size) return null;
   const bf = fold(bairro).replace(/^(JARDIM|JD|VILA|VL|BALNEARIO|PARQUE)\s+/, '');
   // "Curva do S" (nome antigo, não oficial) = Esmeralda e parte do Ribeirópolis
